@@ -9,6 +9,8 @@
  *
  * The film is 60 frames a second, the most the big platforms keep. Another --fps goes in the
  * file's name (commitale-zh-wide-120fps.mp4), since not every platform takes more than 60.
+ * --plain leaves out the film's own captions (commitale-zh-wide-plain.mp4), for the cut that
+ * scripts/narrate.ts gives a narration and subtitles.
  * --sound writes only the soundtrack (promo/score.wav).
  * --still 5,12.5 writes those moments as pictures (promo/stills/) instead of a film;
  * --still 8:9.5:0.1 writes a run of them.
@@ -36,6 +38,7 @@ const shape = option('shape', 'wide') === 'tall' ? 'tall' : 'wide';
 const fps = Number(option('fps', '60'));
 // Moments to draw as pictures: "5,12.5", or a run of them as "8:9.5:0.1".
 const soundOnly = process.argv.includes('--sound');
+const plain = process.argv.includes('--plain');
 const stills = option('still', '')
   .split(',')
   .filter(Boolean)
@@ -154,7 +157,7 @@ const run = (command: string, args: string[]): string => {
   return done.stderr;
 };
 
-const name = `commitale-${lang}-${shape}${fps === 60 ? '' : `-${fps}fps`}`;
+const name = `commitale-${lang}-${shape}${plain ? '-plain' : ''}${fps === 60 ? '' : `-${fps}fps`}`;
 /** Thrown to leave early, once what was asked for is written. */
 class Stop extends Error {}
 try {
@@ -162,7 +165,7 @@ try {
   await send('Page.enable');
   await send('Page.addScriptToEvaluateOnNewDocument', { source: readFileSync(join(root, 'scripts', 'promo', 'clock.js'), 'utf8') });
   await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: false });
-  await send('Page.navigate', { url: `${origin}/scripts/promo/film.html?lang=${lang}&shape=${shape}&year=${year}` });
+  await send('Page.navigate', { url: `${origin}/scripts/promo/film.html?lang=${lang}&shape=${shape}&year=${year}${plain ? '&captions=off' : ''}` });
   while (!(await evaluate(`document.readyState === 'complete' && !!window.__film`))) await sleep(50);
   const seconds: number = await evaluate('__film.ready.then(() => __film.seconds)');
   const total = Math.round(seconds * fps);

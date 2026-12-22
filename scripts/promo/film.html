@@ -145,6 +145,8 @@ html,body{margin:0;background:#000;overflow:hidden}
 const Q = new URLSearchParams(location.search);
 const LANG = Q.get('lang') === 'en' ? 'en' : 'zh';
 const TALL = Q.get('shape') === 'tall';
+// The cut that gets a narration has no captions of its own: its subtitles say what the voice says.
+const CAPTIONS = Q.get('captions') !== 'off';
 const YEAR = Q.get('year') || new Date().getFullYear();
 const [W, H] = TALL ? [1080, 1920] : [1920, 1080];
 const SHAPE = TALL ? 'tall' : 'wide';
@@ -350,7 +352,7 @@ function drawFootage(t) {
     }
     shot.win.__clock.step(local * 1000);
   }
-  const line = CAPS.find((c) => t >= c.from && t < c.to);
+  const line = CAPTIONS ? CAPS.find((c) => t >= c.from && t < c.to) : undefined;
   seen(cap, !!line);
   if (line) {
     if (cap.dataset.key !== line.key) {
