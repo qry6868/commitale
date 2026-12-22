@@ -24,7 +24,7 @@ const COPY = {
   zh: {
     title: '30 秒看懂 Commitale',
     lead: '把你这一年写的代码、用的 AI，讲成一个故事。片中的每一页报告都是真的，用示例数据运行。',
-    sound: '有配乐，建议打开声音。',
+    sound: '有旁白和配乐，建议打开声音。',
     sample: '看示例报告',
     all: '全部人格和风格',
     label: 'Commitale 宣传片：终端里运行 npx commitale，随后是五种风格的报告页面、人格转盘、分享海报，最后再次出现命令。',

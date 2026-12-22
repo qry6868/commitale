@@ -15,7 +15,7 @@
 
 <a href="https://qry6868.github.io/commitale/zh.html"><img src="../assets/demo.gif" alt="Commitale 报告的播放画面：标题逐词升起，提交数撑满屏幕，回答一个“猜一猜”，人格转盘旋转后停下，每一段都是不同的视觉风格。" width="760"></a>
 
-**[▶ 看 30 秒宣传片](https://qry6868.github.io/commitale/zh-film.html)**，有配乐。
+**[▶ 看 30 秒宣传片](https://qry6868.github.io/commitale/zh-film.html)**，有旁白和配乐。
 
 **[▶ 在线看示例报告](https://qry6868.github.io/commitale/zh.html)**：用示例数据生成的完整报告，无需安装。也可以看看[全部编程人格和 AI 搭档类型](https://qry6868.github.io/commitale/zh-personalities.html)，以及怎样才能拿到。
 
