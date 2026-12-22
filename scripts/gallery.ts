@@ -44,6 +44,7 @@ const COPY = {
     see: 'See its report',
     looks: { geometric: 'Flat print', pop: 'Pop comic', painterly: 'Oil paint', minimal: 'Minimal', riso: 'Riso print' } satisfies Record<Look, string>,
     sample: 'See a sample report',
+    film: { href: 'film.html', label: 'Watch the film' },
     other: { href: 'zh-personalities.html', label: '中文', lang: 'zh' },
     report: './',
     rules: {
@@ -69,6 +70,7 @@ const COPY = {
     see: '看它的报告',
     looks: { geometric: '几何构成', pop: '波普漫画', painterly: '油画笔触', minimal: '极简', riso: '丝网印刷' } satisfies Record<Look, string>,
     sample: '看一份示例报告',
+    film: { href: 'zh-film.html', label: '看宣传片' },
     other: { href: 'personalities.html', label: 'English', lang: 'en' },
     report: 'zh.html',
     rules: {
@@ -137,7 +139,7 @@ footer{margin-top:56px;font-size:13px;color:#9d978c}footer a{color:inherit}
 <div class="top"><span class="kicker">COMMITALE</span><a href="${c.other.href}" lang="${c.other.lang}">${c.other.label}</a></div>
 <h1>${esc(c.title)}</h1>
 <p class="lead">${esc(c.lead)}</p>
-<div class="cta"><a href="${repo}">npx commitale ↗</a><a class="ghost" href="${c.report}">${esc(c.sample)} →</a></div>
+<div class="cta"><a href="${repo}">npx commitale ↗</a><a class="ghost" href="${c.report}">${esc(c.sample)} →</a><a class="ghost" href="${c.film.href}">▶ ${esc(c.film.label)}</a></div>
 <h2>${esc(c.personas)}</h2>
 <p class="note">${esc(c.numbers)}</p>
 <div class="grid">

@@ -15,6 +15,8 @@ English · [简体中文](docs/README.zh-CN.md)
 
 <a href="https://qry6868.github.io/commitale/"><img src="assets/demo.gif" alt="A Commitale report playing: a headline rises word by word, a commit count fills the screen, a guess is answered, and a personality reel spins and lands, each in a different visual style." width="760"></a>
 
+**[▶ Watch the 30-second film](https://qry6868.github.io/commitale/film.html)**, with sound.
+
 **[▶ See a live demo](https://qry6868.github.io/commitale/)**: a full report on sample data, nothing to install. Or browse [every personality and AI style](https://qry6868.github.io/commitale/personalities.html) and what earns each one.
 
 </div>

@@ -3,7 +3,8 @@
  * Chinese (zh.html), each with a small badge saying it's sample data and how to get
  * your own; a page of every personality and AI style (personalities.html,
  * zh-personalities.html); and a sample report for each personality, from a year of demo
- * history that earns it, so every look can be seen (sample-<id>.html, zh-sample-<id>.html). GitHub Pages serves it;
+ * history that earns it, so every look can be seen (sample-<id>.html, zh-sample-<id>.html); and the
+ * promo film in a player (film.html, zh-film.html). GitHub Pages serves it;
  * see .github/workflows/pages.yml.
  *
  *   node scripts/site.ts
@@ -18,6 +19,7 @@ import { renderCard } from '../src/render/card.ts';
 import { renderHtml } from '../src/render/html.ts';
 import { renderPoster } from '../src/render/poster.ts';
 import type { Wrapped } from '../src/stats.ts';
+import { filmFile, renderFilmPage } from './film-page.ts';
 import { PERSONAS, renderGallery, sampleFile } from './gallery.ts';
 
 const REPO = 'https://github.com/qry6868/commitale';
@@ -85,6 +87,8 @@ for (const page of PAGES) {
   writeFileSync(join(out, page.file), html);
   writeFileSync(join(out, page.gallery), renderGallery(page.lang, REPO).replace('</head>', preview(page.lang, page.gallery)));
   copyFileSync(join(root, 'assets', `og-${page.lang}.png`), join(out, `og-${page.lang}.png`));
+  writeFileSync(join(out, filmFile(page.lang)), renderFilmPage(page.lang, REPO).replace('</head>', preview(page.lang, filmFile(page.lang))));
+  for (const ext of ['mp4', 'jpg']) copyFileSync(join(root, 'assets', `film-${page.lang}.${ext}`), join(out, `film-${page.lang}.${ext}`));
   rmSync(tmp, { recursive: true, force: true });
 }
 // A year of demo history shaped to earn each personality, drawn in its own look. Early in a
@@ -109,4 +113,4 @@ for (const id of PERSONAS) {
     writeFileSync(join(out, sampleFile(page.lang, id)), html);
   }
 }
-console.log(`Wrote ${PAGES.flatMap((p) => [`site/${p.file}`, `site/${p.gallery}`]).join(', ')}, and a sample report for each of ${PERSONAS.length} personalities in each language`);
+console.log(`Wrote ${PAGES.flatMap((p) => [`site/${p.file}`, `site/${p.gallery}`, `site/${filmFile(p.lang)}`]).join(', ')}, and a sample report for each of ${PERSONAS.length} personalities in each language`);
