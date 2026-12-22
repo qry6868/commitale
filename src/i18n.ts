@@ -19,7 +19,7 @@ export interface Strings {
 
   hello: (name: string, year: number) => string;
   scroll: string;
-  commitsLabel: string;
+  commitsLabel: (n: number) => string;
   commitsSub: (repos: number, days: number) => string;
   showedUp: (pct: number) => string;
   linesTitle: string;
@@ -170,8 +170,8 @@ const en: Strings = {
 
   hello: (name, year) => `${name}, here's your ${year} coding recap`,
   scroll: 'Tap or press → to begin',
-  commitsLabel: 'commits',
-  commitsSub: (repos, days) => `across ${fmt(repos)} ${repos === 1 ? 'repo' : 'repos'}, on ${fmt(days)} different days`,
+  commitsLabel: (n) => (n === 1 ? 'commit' : 'commits'),
+  commitsSub: (repos, days) => `across ${fmt(repos)} ${repos === 1 ? 'repo' : 'repos'}, on ${days === 1 ? '1 day' : `${fmt(days)} different days`}`,
   showedUp: (p) => `You showed up on ${p}% of the days this year.`,
   linesTitle: 'Lines of code',
   added: 'added',
@@ -192,7 +192,7 @@ const en: Strings = {
   last: 'Most recent commit',
   latest: 'Latest-night commit',
   biggest: 'Biggest commit',
-  linesN: (n) => `${n} lines`,
+  linesN: (n) => `${n} ${n === '1' ? 'line' : 'lines'}`,
   langTitle: 'Your languages',
   reposTitle: 'Where you spent your time',
   wordsTitle: 'In your own words',
@@ -381,7 +381,7 @@ const zh: Strings = {
 
   hello: (name, year) => `${name}，这是你的 ${year} Coding 年度报告`,
   scroll: '点击或按 → 开始',
-  commitsLabel: '次提交',
+  commitsLabel: () => '次提交',
   commitsSub: (repos, days) => `分布在 ${fmt(repos)} 个仓库，共 ${fmt(days)} 天`,
   showedUp: (p) => `今年有 ${p}% 的日子里，你都写了代码。`,
   linesTitle: '代码行数',

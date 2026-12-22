@@ -137,10 +137,10 @@ function commits(w: Wrapped, t: Strings): string {
   return `<div class="split">
 <div>
   <div class="big" ${reveal(0)}>${count(w.commits)}</div>
-  <h2 ${reveal(1)}>${esc(t.commitsLabel)}</h2>
+  <h2 ${reveal(1)}>${esc(t.commitsLabel(w.commits))}</h2>
   ${delta(w.commits, w.previous?.commits, w, t, 2)}
   <p class="sub" ${reveal(2)}>${esc(t.commitsSub(w.repos, w.activeDays))}</p>
-  <p class="sub" ${reveal(3)}>${esc(t.showedUp(pct(w.activeDays / w.daysInYear)))}</p>
+  <p class="sub" ${reveal(3)}>${esc(t.showedUp(Math.max(1, pct(w.activeDays / w.daysInYear))))}</p>
 </div>
 <div class="viz" ${reveal(3)}>
   <div class="viz-title">${esc(t.monthsTitle)}</div>
@@ -502,7 +502,8 @@ h2{font-family:var(--display);font-size:clamp(26px,4.6vw,44px);letter-spacing:-.
 .moment{background:var(--glass);border:1px solid var(--line);border-radius:20px;padding:20px 22px}
 .moment .label{margin:0}
 .when{font-family:var(--display);font-size:22px;font-weight:800;margin:6px 0 10px}
-blockquote{margin:0 0 12px;font-size:17px;line-height:1.4;overflow-wrap:anywhere}
+blockquote{margin:0 0 12px;font-size:17px;line-height:1.4;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.moment .label:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 blockquote::before{content:'“'}blockquote::after{content:'”'}
 .repos{list-style:none;padding:0;margin:0;display:grid;gap:12px}
 .repos li{display:grid;grid-template-columns:48px 1fr auto;align-items:center;gap:16px;padding:16px 20px;border-radius:18px;background:var(--glass)}
@@ -510,7 +511,7 @@ blockquote::before{content:'“'}blockquote::after{content:'”'}
 .name{font-size:clamp(18px,3vw,26px);font-weight:800;overflow-wrap:anywhere}
 .meta{text-align:right;color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
 .chips{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:baseline;margin:8px 0 24px}
-.chip{display:inline-block;padding:6px 14px;border-radius:999px;background:var(--glass);font-weight:700}
+.chip{display:inline-block;max-width:100%;padding:6px 14px;border-radius:999px;background:var(--glass);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
 .emoji-wrap{position:relative;align-self:flex-start;margin-bottom:12px}
 .avatar{position:relative;width:clamp(120px,17vw,176px);aspect-ratio:1}
 .face{position:absolute;inset:0;visibility:hidden}.face.on{visibility:visible}.face .art{display:block;width:100%;height:100%}
@@ -568,7 +569,7 @@ code{display:inline-block;margin-top:8px;padding:8px 12px;border-radius:10px;bac
 .chip .art{vertical-align:-7px;margin-right:6px}
 .heat.mini{gap:2px;margin:12px 0 0;max-width:640px;opacity:.9}
 .heat.mini i{border-radius:2px}
-.split{display:grid;gap:36px;align-items:center}
+.split{display:grid;grid-template-columns:minmax(0,1fr);gap:36px;align-items:center}
 @media (min-width:900px){.split{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:64px}.split .big{font-size:clamp(64px,8.4vw,128px)}}
 .viz{padding:24px 26px;border-radius:24px;background:var(--glass);border:1px solid var(--line)}
 .viz .label{margin:14px 0 0}
@@ -609,7 +610,7 @@ code{display:inline-block;margin-top:8px;padding:8px 12px;border-radius:10px;bac
 .reveal{opacity:0;transform:translateY(24px);transition:opacity .8s cubic-bezier(.2,.7,.2,1),transform .8s cubic-bezier(.2,.7,.2,1);transition-delay:calc(var(--d,0)*120ms)}
 .in .reveal{opacity:1;transform:none}
 @media (max-width:560px){.rows.wide .row{grid-template-columns:96px 1fr 44px;font-size:16px}.repos li{grid-template-columns:32px 1fr}.meta{grid-column:2;text-align:left}
-  .moments{grid-template-columns:1fr}.stats{gap:12px 24px;margin-top:18px}.summary-actions .buttons{margin:4px 0 12px}.summary-actions .footer{display:none}.chip{padding:4px 11px}.chips{gap:8px 10px;margin-bottom:12px}.row.type{font-size:14px}.types{gap:6px}.stack{margin-bottom:12px}.col{height:150px}.col i{height:calc(var(--v) * 110px)}.col span{font-size:9px}.cols{gap:2px}.viz{padding:18px}.hero-year{font-size:44vw;bottom:-1vh}.moment{padding:14px 16px}.moment .icon{top:12px;right:12px;width:28px;height:28px}.moments{gap:10px}.when{font-size:19px;margin:4px 0 6px}blockquote{margin-bottom:6px}.months{font-size:10px}.months span:nth-child(even){visibility:hidden}
+  .moments{grid-template-columns:minmax(0,1fr)}.stats{gap:12px 24px;margin-top:18px}.summary-actions .buttons{margin:4px 0 12px}.summary-actions .footer{display:none}.chip{padding:4px 11px}.chips{gap:8px 10px;margin-bottom:12px}.row.type{font-size:14px}.types{gap:6px}.stack{margin-bottom:12px}.col{height:150px}.col i{height:calc(var(--v) * 110px)}.col span{font-size:9px}.cols{gap:2px}.viz{padding:18px}.hero-year{font-size:44vw;bottom:-1vh}.moment{padding:14px 16px}.moment .icon{top:12px;right:12px;width:28px;height:28px}.moments{gap:10px}.when{font-size:19px;margin:4px 0 6px}blockquote{margin-bottom:6px;-webkit-line-clamp:2}.months{font-size:10px}.months span:nth-child(even){visibility:hidden}
   .quirks{gap:10px}.quirk{padding:16px;border-radius:18px}.quirk .icon{top:12px;right:12px;width:32px;height:32px}.quirk-big{font-size:36px}.quirk-big.long{font-size:19px;padding-right:20px;white-space:nowrap}.quirk p{font-size:14px;margin-top:8px}}
 /* Small phones (iPhone SE and the like): every page should fit one screen, no scrolling inside a story. */
 @media (max-width:560px) and (max-height:760px){.slide{padding:48px 16px 24px}.kicker{margin-bottom:10px}h2{margin:2px 0 12px}.split{gap:16px}
@@ -617,7 +618,7 @@ code{display:inline-block;margin-top:8px;padding:8px 12px;border-radius:10px;bac
   .repos{gap:8px}.repos li{padding:10px 14px;gap:4px 12px}.repos .name{font-size:18px;gap:6px}.meta br{display:none}
   .types{grid-template-columns:1fr 1fr;column-gap:18px}.row.type{grid-template-columns:1fr 40px}.row.type em:first-of-type{display:none}
   .sub{font-size:16px;margin-top:8px}.chips{margin:4px 0 8px;gap:6px 8px}.chip{font-size:14px!important}.chips .chip:nth-child(n+11){display:none}
-  .moment{padding:10px 14px}blockquote{font-size:15px}
+  .moment{padding:10px 14px}blockquote{font-size:15px;-webkit-line-clamp:1}
   .summary{gap:12px}.summary-head .formats{margin-top:6px}.readme{display:none}
   .avatar{width:92px}.emoji-wrap{margin-bottom:6px}.stats{margin-top:12px}.badges{margin-top:14px}}
 @media (prefers-reduced-motion:reduce){.slide.active{animation:calm-fade .25s ease both;clip-path:none}.slide.active.settled,.slide.active.first{animation:none}.slide.leaving .inner{transform:none;opacity:1;transition:none}.reveal{opacity:1;transform:none;transition:none}

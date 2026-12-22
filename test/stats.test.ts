@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { calendar, compact, heatLevels, onDark } from '../src/format.ts';
 import { isGenerated, languageOf } from '../src/languages.ts';
 import { strings } from '../src/i18n.ts';
-import { computeStats, funFacts, streak, type FunFact } from '../src/stats.ts';
+import { computeStats, funFacts, streak, type FunFact, MIN_COMMITS } from '../src/stats.ts';
 import type { Commit, FileChange } from '../src/types.ts';
 
 let seq = 0;
@@ -23,6 +23,10 @@ function commit(date: string, hour: number, subject: string, files: FileChange[]
     files,
   };
 }
+
+/** A commit every other day of a month, at one hour. */
+const many = (month: string, hour: number, subject: string): Commit[] =>
+  Array.from({ length: 14 }, (_, i) => commit(`${month}-${String(1 + i * 2).padStart(2, '0')}`, hour, subject));
 
 test('streak finds the longest run of consecutive days, across month ends', () => {
   assert.deepEqual(streak([]), { days: 0, start: '', end: '' });
@@ -58,7 +62,7 @@ test('computeStats totals lines, skips generated files and ranks languages', () 
 
 test('the latest-night commit is the one closest to dawn', () => {
   const w = computeStats(
-    [commit('2026-05-01', 23, 'late'), commit('2026-05-02', 3, 'later'), commit('2026-05-03', 14, 'day')],
+    [commit('2026-05-01', 23, 'late'), commit('2026-05-02', 3, 'later'), commit('2026-05-03', 14, 'day'), ...many('2026-06', 23, 'night'), ...many('2026-07', 23, 'night')],
     { year: 2026, name: 'Ada' },
   );
   assert.equal(w.latestNight?.subject, 'later');
@@ -66,9 +70,19 @@ test('the latest-night commit is the one closest to dawn', () => {
 });
 
 test('no latest-night commit when everything happens in daylight', () => {
-  const w = computeStats([commit('2026-05-04', 10, 'a'), commit('2026-05-05', 15, 'b')], { year: 2026, name: 'Ada' });
+  // Every other weekday of June, in office hours.
+  const office = many('2026-06', 11, 'work').filter((c) => c.weekday > 0 && c.weekday < 6);
+  const w = computeStats([commit('2026-05-04', 10, 'a'), commit('2026-05-05', 15, 'b'), ...office, ...office], { year: 2026, name: 'Ada' });
   assert.equal(w.latestNight, undefined);
   assert.deepEqual(w.personas, ['nineToFive']);
+});
+
+test('a handful of commits earns no share-based personality', () => {
+  // Three commits, all on a Saturday night: not a Night Owl or a Weekend Warrior yet.
+  const few = [commit('2026-05-02', 23, 'a'), commit('2026-05-02', 23, 'b'), commit('2026-05-09', 23, 'c')];
+  assert.deepEqual(computeStats(few, { year: 2026, name: 'Ada' }).personas, ['builder']);
+  const enough = Array.from({ length: MIN_COMMITS }, () => commit('2026-05-02', 23, 'x'));
+  assert.deepEqual(computeStats(enough, { year: 2026, name: 'Ada' }).personas, ['nightOwl', 'weekendWarrior']);
 });
 
 test('anonymize hides repo names and commit messages', () => {

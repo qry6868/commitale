@@ -100,7 +100,7 @@ async function main(): Promise<number> {
       const tops = await Promise.all(roots.map(repoRoot));
       repos = [...new Set(tops.filter((r): r is string => Boolean(r)))];
     }
-    if (repos.length === 0) return fail(t.noRepos(roots.join(', ')));
+    if (repos.length === 0) return fail(t.noRepos(roots.map((r) => resolve(r)).join(', ')));
   } else {
     repos = await findDefaultRepos(depth, t);
     if (repos.length === 0) return fail(t.noReposAnywhere);

@@ -103,6 +103,9 @@ export function commitType(subject: string): CommitType {
 }
 const FIX_RE = /\b(fix(e[sd])?|bug(fix)?|hotfix|patch(e[sd])?)\b|修复|修正|修改bug/i;
 
+/** Fewer commits than this in the year, and the share-based personalities aren't given. */
+export const MIN_COMMITS = 20;
+
 export type Holiday = 'newYear' | 'valentine' | 'aprilFools' | 'halloween' | 'christmasEve' | 'christmas' | 'newYearsEve';
 const HOLIDAYS: Record<string, Holiday> = {
   '01-01': 'newYear', '02-14': 'valentine', '04-01': 'aprilFools', '10-31': 'halloween',
@@ -323,15 +326,18 @@ export function computeStats(input: Commit[], opts: StatsOptions): Wrapped {
     personas: [],
   };
 
+  // The ones that rest on a share of your commits need enough commits to mean something:
+  // one commit on a Saturday doesn't make a Weekend Warrior.
+  const enough = n >= MIN_COMMITS;
   const personas: PersonaId[] = [];
-  if (wrapped.nightShare >= 0.3) personas.push('nightOwl');
-  if (share(hoursIn(5, 9)) >= 0.25) personas.push('earlyBird');
-  if (wrapped.weekendShare >= 0.35) personas.push('weekendWarrior');
+  if (enough && wrapped.nightShare >= 0.3) personas.push('nightOwl');
+  if (enough && share(hoursIn(5, 9)) >= 0.25) personas.push('earlyBird');
+  if (enough && wrapped.weekendShare >= 0.35) personas.push('weekendWarrior');
   if (longestStreak.days >= 21) personas.push('marathoner');
-  if (share(fixCommits) >= 0.3) personas.push('bugHunter');
+  if (enough && share(fixCommits) >= 0.3) personas.push('bugHunter');
   if (deleted > added && deleted >= 1000) personas.push('cleaner');
-  if (languages.filter((l) => l.share >= 0.05).length >= 5) personas.push('polyglot');
-  if (share(officeCommits) >= 0.7) personas.push('nineToFive');
+  if (enough && languages.filter((l) => l.share >= 0.05).length >= 5) personas.push('polyglot');
+  if (enough && share(officeCommits) >= 0.7) personas.push('nineToFive');
   if (personas.length === 0) personas.push('builder');
   wrapped.personas = personas;
 

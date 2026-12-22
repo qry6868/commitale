@@ -57,9 +57,9 @@ It runs in your terminal too:
 ```
   ✦ commitale 2026  ·  Alex Chen
 
-  653 commits  ·  across 5 repos, on 164 different days  +6% vs the same time last year
-  +21,851  −12,760
-  ◆ AI usage  674M tokens  🤝 The Pair Programmer  across 498 sessions, on 277 days · Claude Code 97%, Codex 3%
+  762 commits  ·  across 5 repos, on 193 different days  +1% vs the same time last year
+  +25,680  −16,104
+  ◆ AI usage  800M tokens  🤝 The Pair Programmer  across 586 sessions, on 327 days · Claude Code 97%, Codex 3%
 
   ·▓·░░···▒░░█▓▒█··▒·▒··░█·▒····▒·▒░░··▓░█············
   ▓▒██·▓··██▒░▒▓░█·█░··█▒·▓▒░·█·▒····█▓···▓···········
@@ -146,7 +146,7 @@ Commit the generated `commitale-2026.svg` to your profile repository (`<username
 
 ## Personalities
 
-You get the first one that fits, plus badges for the rest.
+You get the first one that fits, plus badges for the rest. The ones based on a share of your commits need at least 20 commits in the year.
 
 | | Personality | You earn it when… |
 | --- | --- | --- |
