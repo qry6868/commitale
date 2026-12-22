@@ -6,6 +6,7 @@ timed to the film (narration.wav) and when each subtitle shows (takes.json), for
 scripts/narrate.ts to put on the films.
 
     python scripts/promo/voice.py [--lang zh] [--tag narrator] [--speaker Dylan] [--takes 3]
+    python scripts/promo/voice.py --lang en --tag narrator-en
 
 Without --speaker the voice is designed from the description in narration.json; with one, it
 is that preset voice. The whole script is spoken in one go, so it is one voice in one breath,
@@ -67,7 +68,7 @@ ears = WhisperModel("small", device="cpu", compute_type="int8")
 def listen(wave: np.ndarray, rate: int):
     """The sounds heard in a take and when each is said, a character at a time."""
     segments, _ = ears.transcribe(librosa.resample(wave, orig_sr=rate, target_sr=16000), language=args.lang, beam_size=5, word_timestamps=True,
-                                  condition_on_previous_text=False, initial_prompt="以下是普通话的句子，使用简体中文。")
+                                  condition_on_previous_text=False, initial_prompt="以下是普通话的句子，使用简体中文。" if args.lang == "zh" else None)
     heard = []
     for segment in segments:
         for word in segment.words:
@@ -91,7 +92,7 @@ def moments(heard) -> tuple[float, list[tuple[float, float]]]:
 takes = []
 for seed in range(1, args.takes + 1):
     torch.manual_seed(seed * 7919)
-    text = "".join(spoken)
+    text = ("" if args.lang == "zh" else " ").join(spoken)
     if args.speaker:
         waves, rate = model.generate_custom_voice(text=text, language=script["language"], speaker=args.speaker, instruct=script["instruct"])
     else:
@@ -137,7 +138,7 @@ for i, sentence in enumerate(sentences):
     shows, n = [], at
     for part in sentence["say"].split("|"):
         heard_at = next((best["when"][k][0] for k in range(n, at + len(wanted[i])) if best["when"][k]), None)
-        shows.append({"text": re.sub(r"commit tale", "commitale", part).strip("，。、？！ "), "at": max(0.0, (heard_at if heard_at is not None else start) - start)})
+        shows.append({"text": re.sub(r"commit tale", "commitale", re.sub(r"Commit Tale", "Commitale", part)).strip("，。、？！,. "), "at": max(0.0, (heard_at if heard_at is not None else start) - start)})
         n += len(units(part))
     shows[0]["at"] = 0.0
     clips.append({"wave": piece, "seconds": len(piece) / rate, "shows": shows, "anchor": sentence["at"]})
