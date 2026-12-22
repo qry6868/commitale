@@ -63,7 +63,7 @@ if (spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' }).status !== 0) throw n
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const prefix = lang === 'zh' ? 'zh-' : '';
-for (const id of CAST) if (!existsSync(join(root, 'site', `${prefix}sample-${id}.html`))) throw new Error(`site/${prefix}sample-${id}.html is missing. Run "npm run site" first.`);
+for (const file of [...CAST.map((id) => `${prefix}sample-${id}.html`), `${prefix}ai.html`]) if (!existsSync(join(root, 'site', file))) throw new Error(`site/${file} is missing. Run "npm run site" first.`);
 
 // The posters the film shows are the real ones, drawn from the same sample years.
 const out = join(root, 'promo');

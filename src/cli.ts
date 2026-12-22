@@ -179,7 +179,8 @@ async function main(): Promise<number> {
   // No commits of yours: the year with AI tools, when there was one.
   const ai = mine.length === 0 ? await readAi() : undefined;
   if (mine.length === 0 && !ai) {
-    if (!git) return fail(values['ai-only'] ? t.nothingFound : t.noGit);
+    // Someone who asked for no AI pages is here for their commits: say what stands in the way of those.
+    if (!git) return fail(values['no-ai'] && !values['ai-only'] ? t.noGit : t.nothingFound);
     if (repos.length === 0) return fail(values['no-ai'] ? t.noReposAnywhere : t.nothingFound);
   }
   if (mine.length === 0 && repos.length > 0) {
@@ -205,29 +206,23 @@ async function main(): Promise<number> {
     wrapped = aiYear(ai, { year, name: values.name ?? globalName ?? userInfo().username });
     ai.style = aiStyle(wrapped);
   } else {
-    wrapped = await withCommits();
-  }
-
-  async function withCommits(): Promise<Wrapped> {
-  const name =
-    values.name ??
-    (allAuthors ? basename(resolve(expandHome(positionals[0] ?? '.'))) : (globalName ?? mine[mine.length - 1].authorName));
-  const wrapped = computeStats(mine, { year, name, anonymize: values.anonymize });
-  if (mineBefore.length > 0) {
-    const before = computeStats(mineBefore, { year: year - 1, name });
-    wrapped.previous = {
-      year: year - 1,
-      commits: before.commits,
-      added: before.added,
-      activeDays: before.activeDays,
-      longestStreak: before.longestStreak.days,
-      partial,
-    };
-  }
-
-  wrapped.ai = await readAi();
-  if (wrapped.ai) wrapped.ai.style = aiStyle(wrapped);
-  return wrapped;
+    const name =
+      values.name ??
+      (allAuthors ? basename(resolve(expandHome(positionals[0] ?? '.'))) : (globalName ?? mine[mine.length - 1].authorName));
+    wrapped = computeStats(mine, { year, name, anonymize: values.anonymize });
+    if (mineBefore.length > 0) {
+      const before = computeStats(mineBefore, { year: year - 1, name });
+      wrapped.previous = {
+        year: year - 1,
+        commits: before.commits,
+        added: before.added,
+        activeDays: before.activeDays,
+        longestStreak: before.longestStreak.days,
+        partial,
+      };
+    }
+    wrapped.ai = await readAi();
+    if (wrapped.ai) wrapped.ai.style = aiStyle(wrapped);
   }
 
   // An AI-only year has its own wording: hours with AI where the report spoke of commits.

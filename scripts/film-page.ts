@@ -12,7 +12,7 @@ export const filmFile = (lang: Lang): string => (lang === 'zh' ? 'zh-film.html' 
 const COPY = {
   en: {
     title: 'Commitale in 30 seconds',
-    lead: 'Your year in code, told as a story. Every report page in the film is the real thing, running on sample data.',
+    lead: 'Your year in code and with AI, told as a story. Every report page in the film is the real thing, running on sample data.',
     sound: 'Made with sound. Turn it on.',
     sample: 'See a sample report',
     all: 'Every personality and style',
@@ -23,7 +23,7 @@ const COPY = {
   },
   zh: {
     title: '30 秒看懂 Commitale',
-    lead: '把你这一年的提交，讲成一个故事。片中的每一页报告都是真的，用示例数据运行。',
+    lead: '把你这一年写的代码、用的 AI，讲成一个故事。片中的每一页报告都是真的，用示例数据运行。',
     sound: '有配乐，建议打开声音。',
     sample: '看示例报告',
     all: '全部人格和风格',

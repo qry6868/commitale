@@ -54,7 +54,7 @@ html,body{margin:0;background:#000;overflow:hidden}
 .tall #title .c2{right:auto;left:-160px;bottom:0}
 .tall #title .c3{right:60px;bottom:420px}
 .tall #title h1{left:70px;top:520px}
-.tall #title .sub{left:76px;top:1120px;font-size:58px}
+.tall #title .sub{left:76px;top:1120px;font-size:50px}
 .tall #title .brand{left:78px;top:300px}
 
 /* 3. The reports themselves, with a caption and the name of the look on top. */
@@ -157,29 +157,29 @@ const LEAD = 0.3;
 
 const TXT = {
   zh: {
-    hook: { wide: ['今年，你写了多少代码？'], tall: ['今年，你写了', '多少代码？'] },
-    out: (d) => [`正在读取 ${d.repos} 个仓库……`, `✔ ${d.commits} 次提交 → commitale-${YEAR}.html`],
-    title: ['你的代码', '年度报告'],
+    hook: { wide: ['今年，你用 AI 做了多少事？'], tall: ['今年，你用 AI', '做了多少事？'] },
+    out: (d) => [`正在读取 ${d.repos} 个仓库和 AI 工具记录……`, `✔ ${d.commits} 次提交 · ${(d.tokens / 1e8).toFixed(1)} 亿 token → commitale-${YEAR}.html`],
+    title: ['你和 AI', '的这一年'],
     titleSize: { wide: 284, tall: 226 },
-    sub: '一条命令，自动生成',
-    caps: { story: '一年的 commit，变成一份年度报告', looks: '五种画风，由你的编程人格决定', ai: 'AI 编程用量，也一起算', who: '你是哪种开发者？', nine: '九种人格，看看你是哪一种' },
+    sub: '写代码、写文档、剪视频，都算',
+    caps: { story: '这一年做的事，变成一份年度报告', looks: '五种画风，由你的年度人格决定', ai: '不写代码也行：用 AI 做了什么，一起算', who: '你是哪一种人？', nine: '九种人格，看看你是哪一种' },
     looks: { riso: '丝网印刷', pop: '波普漫画', painterly: '油画笔触', minimal: '极简', geometric: '几何构成' },
     posters: ['一键出海报，晒出你的一年', '横版 · 方形 · 竖版，发哪儿都合适'],
     local: ['100% 本地运行', '不上传任何数据', '零依赖 · 开源免费'],
-    tagline: '你的 Git 年度报告',
+    tagline: '你的代码和 AI 年度报告',
     star: 'MIT 开源 · 欢迎 Star ★',
   },
   en: {
-    hook: { wide: ['How much did you code this year?'], tall: ['How much did you', 'code this year?'] },
-    out: (d) => [`Reading ${d.repos} repositories…`, `✔ ${d.commits} commits → commitale-${YEAR}.html`],
-    title: ['YOUR YEAR', 'IN CODE'],
+    hook: { wide: ['How did you use AI this year?'], tall: ['How did you use', 'AI this year?'] },
+    out: (d) => [`Reading ${d.repos} repositories and AI tool logs…`, `✔ ${d.commits} commits, ${(d.tokens / 1e9).toFixed(2)}B tokens → commitale-${YEAR}.html`],
+    title: ['YOUR YEAR', 'WITH AI'],
     titleSize: { wide: 262, tall: 168 },
-    sub: 'One command. Zero setup.',
-    caps: { story: 'A year of commits, told as a story', looks: 'Five art styles, picked by your personality', ai: 'Your AI coding tokens, counted too', who: 'What kind of developer are you?', nine: 'Nine personalities. Which one are you?' },
+    sub: 'Code, docs, video: it all counts.',
+    caps: { story: 'Your year of work, told as a story', looks: 'Five art styles, picked by your personality', ai: 'No code? What you did with AI counts too', who: 'So, who are you?', nine: 'Nine personalities. Which one are you?' },
     looks: { riso: 'Riso print', pop: 'Pop comic', painterly: 'Oil paint', minimal: 'Minimal', geometric: 'Flat print' },
     posters: ['One tap. A poster of your year.', 'Wide, square or story. Ready for any feed.'],
     local: ['Runs 100% locally', 'Nothing is uploaded', 'Zero dependencies · MIT'],
-    tagline: 'Your git year in review',
+    tagline: 'Your year in code and AI',
     star: 'Free and open source · Star it ★',
   },
 }[LANG];
@@ -190,11 +190,12 @@ const LOOK = { nightOwl: 'riso', weekendWarrior: 'pop', builder: 'painterly', ea
 const SHOTS = [
   { at: 4, to: 6, id: 'nightOwl', page: 1 },
   { at: 6, to: 8, id: 'weekendWarrior', page: 2 },
-  { at: 8, to: 10, id: 'builder', page: 11, turn: 0.55 },
-  { at: 10, to: 12, id: 'earlyBird', page: 5, turn: 0.55 },
-  { at: 12, to: 14, id: 'marathoner', page: 7, guess: 1.25 },
-  { at: 14, to: 16, id: 'nightOwl', page: 3 },
-  { at: 16, to: 20, id: 'nightOwl', page: 13, reel: 18 },
+  { at: 8, to: 10, id: 'builder', page: 12, turn: 0.55 },
+  { at: 10, to: 12, id: 'earlyBird', page: 6, turn: 0.55 },
+  { at: 12, to: 14, id: 'marathoner', page: 8, guess: 1.25 },
+  // Someone who doesn't code: the AI-only sample, on "what you used AI for".
+  { at: 14, to: 16, id: 'office', file: 'ai', page: 5 },
+  { at: 16, to: 20, id: 'nightOwl', page: 14, reel: 18 },
 ];
 const CAPS = [
   { from: 4.22, to: 6, key: 'story' },
@@ -307,7 +308,7 @@ async function loadShot(shot) {
   const frame = document.createElement('iframe');
   frame.style.width = W / ZOOM + 'px';
   frame.style.height = H / ZOOM + 'px';
-  frame.src = `/site/${LANG === 'zh' ? 'zh-' : ''}sample-${shot.id}.html#${shot.page}`;
+  frame.src = `/site/${LANG === 'zh' ? 'zh-' : ''}${shot.file ?? `sample-${shot.id}`}.html#${shot.page}`;
   foot.append(frame);
   await new Promise((done) => frame.addEventListener('load', done, { once: true }));
   const doc = frame.contentDocument;
@@ -502,7 +503,7 @@ async function prepare() {
     $('.hook', term).append(el);
     hookUnits.push(split(el, line));
   });
-  const [o1, o2] = TXT.out({ repos: demo.repos, commits: demo.commits.toLocaleString('en-US') });
+  const [o1, o2] = TXT.out({ repos: demo.repos, commits: demo.commits.toLocaleString('en-US'), tokens: demo.ai.tokens });
   $('.o1', term).textContent = o1;
   $('.o2', term).textContent = o2;
   $('.yr', title).textContent = YEAR;
