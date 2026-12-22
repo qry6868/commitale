@@ -49,17 +49,17 @@ const loudness = (file: string): number => Number(run('ffmpeg', ['-hide_banner',
  * Subtitles in the film's own manner: one short phrase at a time on a dark chip with a yellow
  * edge, low enough to clear the reports and high enough to clear a phone app's own controls.
  */
-const SHAPES = { tall: { w: 1080, h: 1920, size: 68, up: 318 }, wide: { w: 1920, h: 1080, size: 54, up: 58 } };
+const SHAPES = { tall: { w: 1080, h: 1920, size: 68, up: 318, pad: 16 }, wide: { w: 1920, h: 1080, size: 50, up: 34, pad: 13 } };
 const stamp = (t: number): string => `${Math.floor(t / 3600)}:${String(Math.floor((t % 3600) / 60)).padStart(2, '0')}:${(t % 60).toFixed(2).padStart(5, '0')}`;
 const subtitles = (shape: keyof typeof SHAPES): string => {
-  const { w, h, size, up } = SHAPES[shape];
+  const { w, h, size, up, pad } = SHAPES[shape];
   const events = JSON.parse(readFileSync(join(spoken, 'takes.json'), 'utf8')).subtitles as { from: number; to: number; text: string }[];
   return [
     '[Script Info]', 'ScriptType: v4.00+', `PlayResX: ${w}`, `PlayResY: ${h}`, 'WrapStyle: 2', 'ScaledBorderAndShadow: yes', '',
     '[V4+ Styles]',
     'Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding',
     // BorderStyle 3 is a box: its colour is the outline's (ink), its offset shadow the back colour's (the film's yellow, as BGR).
-    `Style: Say,Microsoft YaHei,${size},&H00FFFFFF,&H00FFFFFF,&H001D1616,&H004EC1F2,-1,0,0,0,100,100,1,0,3,16,7,2,40,40,${up},1`, '',
+    `Style: Say,Microsoft YaHei,${size},&H00FFFFFF,&H00FFFFFF,&H001D1616,&H004EC1F2,-1,0,0,0,100,100,1,0,3,${pad},7,2,40,40,${up},1`, '',
     '[Events]', 'Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text',
     // One at a time: two on screen together would be stacked, and the line would jump.
     ...events.map((e, i) => `Dialogue: 0,${stamp(e.from)},${stamp(Math.min(e.to, (events[i + 1]?.from ?? Infinity) - 0.02))},Say,,0,0,0,,${e.text}`),
