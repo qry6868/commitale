@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Commitale: the promo film</title>
+<!--
+  The promo film, as a page. It is not meant to be opened by hand: scripts/promo.ts serves
+  it, steps it frame by frame (__film.step) and records it. Everything it draws itself is a
+  function of the time it is given; the reports it embeds run on the recorder's clock.
+-->
+<style>
+@font-face{font-family:'Space Grotesk';font-weight:700;src:url('/node_modules/@fontsource/space-grotesk/files/space-grotesk-latin-700-normal.woff2') format('woff2')}
+@font-face{font-family:'Space Grotesk';font-weight:500;src:url('/node_modules/@fontsource/space-grotesk/files/space-grotesk-latin-500-normal.woff2') format('woff2')}
+:root{--cream:#F3EBDD;--ink:#16161D;--night:#121219;--navy:#1F2A5C;--red:#E8553A;--yellow:#F2C14E;--teal:#3AA6A0;--blue:#2D6CB5;
+  --display:'Space Grotesk','Noto Sans SC','Source Han Sans SC','PingFang SC','Microsoft YaHei',sans-serif;
+  --mono:'Cascadia Mono','Cascadia Code',Consolas,Menlo,'Noto Sans SC','Microsoft YaHei',monospace}
+*{box-sizing:border-box}
+html,body{margin:0;background:#000;overflow:hidden}
+#stage{position:absolute;left:0;top:0;overflow:hidden;background:var(--night);color:var(--cream);font-family:var(--display);font-weight:900;-webkit-font-smoothing:antialiased}
+.scene{position:absolute;inset:0;overflow:hidden;visibility:hidden}
+.m{display:inline-block;overflow:hidden;vertical-align:top;padding:.14em .05em;margin:-.14em -.05em}
+.k{display:inline-block}
+.sh{position:absolute;display:block}
+
+/* 1. A terminal, and the question it answers. */
+#term{background:var(--night)}
+#term .hook{position:absolute;left:0;right:0;top:120px;margin:0;text-align:center;font-size:112px;letter-spacing:-.02em;line-height:1.12}
+#term .hook span.l{display:block}
+#term .win{position:absolute;left:50%;top:372px;width:1360px;margin-left:-680px;border-radius:22px;background:#1D1D29;border:3px solid #3A3A52;box-shadow:18px 18px 0 var(--red)}
+#term .bar{height:66px;display:flex;align-items:center;gap:13px;padding:0 28px;border-bottom:3px solid #3A3A52;font:500 24px var(--mono);color:#8B8BA3}
+#term .bar i{width:19px;height:19px;border-radius:50%}
+#term .bar span{margin-left:14px}
+#term .body{padding:40px 54px 46px;font:500 76px/1.45 var(--mono);min-height:380px}
+#term .ps{color:var(--yellow);font-weight:500}
+#term .cur{display:inline-block;width:.56em;height:1.04em;background:var(--cream);vertical-align:-.17em;margin-left:.08em}
+#term .out{font-size:40px;line-height:1.7;color:#8FD9C4;white-space:nowrap}
+.tall #term .hook{top:400px;font-size:124px}
+.tall #term .win{top:800px;width:980px;margin-left:-490px}
+.tall #term .body{font-size:58px;padding:34px 36px 40px;min-height:340px}
+.tall #term .out{font-size:29px}
+
+/* 2. The title. */
+#title{background:var(--red)}
+#title .yr{position:absolute;right:-40px;bottom:-120px;font-size:640px;line-height:.8;letter-spacing:-.06em;color:transparent;-webkit-text-stroke:4px rgba(22,22,29,.3)}
+#title .c1{width:540px;height:540px;border-radius:50%;background:var(--yellow);right:130px;top:-150px}
+#title .c2{width:700px;height:350px;border-radius:350px 350px 0 0;background:var(--navy);right:-120px;bottom:0}
+#title .c3{width:430px;height:230px;right:520px;bottom:120px;background:repeating-linear-gradient(90deg,var(--teal) 0 26px,transparent 26px 52px)}
+#title h1{position:absolute;left:118px;top:178px;margin:0;line-height:1.04;letter-spacing:-.03em;text-shadow:12px 12px 0 var(--ink);white-space:nowrap}
+#title h1 .l{display:block;transform-origin:0 60%}
+#title .sub{position:absolute;left:126px;top:836px;font-size:62px;background:var(--ink);padding:14px 36px 18px;transform-origin:0 50%;white-space:nowrap}
+#title .brand{position:absolute;left:128px;top:84px;font-size:42px;color:var(--ink);letter-spacing:.01em}
+.tall #title .yr{font-size:520px;right:-30px;bottom:150px}
+.tall #title .c1{right:-120px;top:60px}
+.tall #title .c2{right:auto;left:-160px;bottom:0}
+.tall #title .c3{right:60px;bottom:420px}
+.tall #title h1{left:70px;top:520px}
+.tall #title .sub{left:76px;top:1120px;font-size:58px}
+.tall #title .brand{left:78px;top:300px}
+
+/* 3. The reports themselves, with a caption and the name of the look on top. */
+#foot{background:#000}
+#foot iframe{position:absolute;left:0;top:0;border:0;visibility:hidden;transform-origin:0 0}
+#cap{position:absolute;left:56px;bottom:38px;z-index:6;max-width:calc(100% - 112px);font-size:48px;line-height:1.18;background:var(--ink);padding:12px 28px 16px;box-shadow:10px 10px 0 var(--yellow);transform-origin:0 100%;visibility:hidden;text-wrap:balance}
+#tag{position:absolute;right:72px;top:86px;z-index:6;font-size:36px;line-height:1.2;background:var(--yellow);color:var(--ink);padding:10px 24px 12px;border:4px solid var(--ink);box-shadow:7px 7px 0 var(--ink);transform-origin:100% 0;visibility:hidden;white-space:nowrap}
+#tag b{font-weight:700;opacity:.6;margin-right:.5em}
+/* Upright, the apps' own buttons cover the bottom of the picture, and the reports leave their top free. */
+.tall #cap{left:54px;top:272px;bottom:auto;max-width:calc(100% - 108px);font-size:50px;transform-origin:0 0}
+.tall #tag{right:54px;top:150px;font-size:40px}
+#wipe{position:absolute;left:-25%;top:-10%;width:150%;height:120%;z-index:5;visibility:hidden}
+#flash{position:absolute;inset:0;z-index:7;background:#fff;opacity:0;pointer-events:none}
+
+/* 4. Posters. */
+#posters{background:var(--cream);color:var(--ink)}
+#posters h2{position:absolute;left:96px;top:58px;margin:0;font-size:88px;letter-spacing:-.02em;line-height:1.1;white-space:nowrap;text-wrap:balance}
+#posters canvas{position:absolute;left:0;top:0;box-shadow:12px 12px 0 var(--ink)}
+#posters .p1{width:210px;height:210px;border-radius:50%;background:var(--red);right:-60px;top:-70px}
+#posters .p2{width:300px;height:150px;left:-40px;bottom:-30px;background:repeating-linear-gradient(90deg,var(--blue) 0 22px,transparent 22px 44px)}
+.tall #posters h2{left:60px;top:236px;font-size:74px;white-space:normal;max-width:960px}
+
+/* 5. Where it runs. */
+#local{background:var(--navy)}
+#local .st{position:absolute;left:50%;top:0;font-size:124px;line-height:1.1;padding:16px 50px 22px;white-space:nowrap;box-shadow:14px 14px 0 var(--ink)}
+#local .s1{background:var(--yellow);color:var(--ink)}
+#local .s2{background:var(--cream);color:var(--ink)}
+#local .s3{background:var(--red);color:var(--cream)}
+#local .l1{width:460px;height:460px;border-radius:50%;border:44px solid var(--teal);left:-170px;top:-170px}
+#local .l2{width:520px;height:260px;border-radius:260px 260px 0 0;background:var(--blue);right:-120px;bottom:0}
+.tall #local .st{font-size:104px;padding:14px 38px 20px}
+
+/* 6. Where to get it. */
+#end{background:var(--night)}
+#end .word{position:absolute;left:0;right:0;top:118px;margin:0;text-align:center;font-size:262px;letter-spacing:-.045em;line-height:1}
+#end .tagline{position:absolute;left:0;right:0;top:412px;text-align:center;font-size:54px;font-weight:700;color:rgba(243,235,221,.78)}
+#end .cmd{position:absolute;left:50%;top:532px;font:500 80px/1.2 var(--mono);background:var(--yellow);color:var(--ink);padding:24px 54px 28px;border-radius:20px;box-shadow:12px 12px 0 var(--red);white-space:nowrap}
+#end .cmd i{display:inline-block;width:.56em;height:1.02em;background:var(--ink);vertical-align:-.16em;margin-left:.1em}
+#end .row{position:absolute;left:0;right:0;top:786px;display:flex;justify-content:center;align-items:center;gap:44px}
+#end .qr{width:196px;height:196px;display:block;box-shadow:9px 9px 0 var(--teal);border-radius:16px}
+#end .url{font-size:52px;letter-spacing:-.01em;line-height:1.25}
+#end .star{font-size:36px;font-weight:700;color:var(--yellow);margin-top:10px}
+#end .e1{width:380px;height:380px;border-radius:50%;background:var(--red);left:-140px;top:-150px}
+#end .e2{width:360px;height:200px;right:-50px;bottom:60px;background:repeating-linear-gradient(90deg,var(--teal) 0 24px,transparent 24px 48px)}
+#end .e3{width:260px;height:130px;border-radius:130px 130px 0 0;background:var(--blue);left:150px;bottom:0}
+.tall #end .word{top:430px;font-size:182px}
+.tall #end .tagline{top:650px;font-size:52px}
+.tall #end .cmd{top:800px;font-size:74px}
+.tall #end .row{top:1050px;flex-direction:column;gap:34px;text-align:center}
+.tall #end .qr{width:270px;height:270px}
+.tall #end .url{font-size:50px}
+.tall #end .e2{bottom:150px;right:-150px}
+.tall #end .e3{bottom:0;left:60px}
+</style>
+</head>
+<body>
+<div id="stage">
+  <section class="scene" id="term">
+    <h2 class="hook"></h2>
+    <div class="win">
+      <div class="bar"><i style="background:var(--red)"></i><i style="background:var(--yellow)"></i><i style="background:var(--teal)"></i><span>~/code</span></div>
+      <div class="body"><div><b class="ps">$</b> <span class="typed"></span><i class="cur"></i></div><div class="out o1"></div><div class="out o2"></div></div>
+    </div>
+  </section>
+  <section class="scene" id="title">
+    <div class="yr"></div><i class="sh c1"></i><i class="sh c2"></i><i class="sh c3"></i>
+    <div class="brand">commitale</div>
+    <h1><span class="l l1"></span><span class="l l2"></span></h1>
+    <div class="sub"></div>
+  </section>
+  <section class="scene" id="foot"></section>
+  <section class="scene" id="posters"><i class="sh p1"></i><i class="sh p2"></i><h2 class="ha"></h2><h2 class="hb"></h2></section>
+  <section class="scene" id="local"><i class="sh l1"></i><i class="sh l2"></i><div class="st s1"></div><div class="st s2"></div><div class="st s3"></div></section>
+  <section class="scene" id="end">
+    <i class="sh e1"></i><i class="sh e2"></i><i class="sh e3"></i>
+    <h1 class="word">Commitale</h1>
+    <div class="tagline"></div>
+    <div class="cmd">$ npx commitale<i></i></div>
+    <div class="row"><img class="qr" src="/promo/cache/qr.svg" alt=""><div><div class="url">github.com/qry6868/commitale</div><div class="star"></div></div></div>
+  </section>
+  <div id="wipe"></div>
+  <div id="cap"></div>
+  <div id="tag"></div>
+  <div id="flash"></div>
+</div>
+<script src="score.js"></script>
+<script>
+const Q = new URLSearchParams(location.search);
+const LANG = Q.get('lang') === 'en' ? 'en' : 'zh';
+const TALL = Q.get('shape') === 'tall';
+const YEAR = Q.get('year') || new Date().getFullYear();
+const [W, H] = TALL ? [1080, 1920] : [1920, 1080];
+const SHAPE = TALL ? 'tall' : 'wide';
+const SECONDS = 31.5;
+const COMMAND = 'npx commitale';
+/** The reports are laid out for a smaller window and shown enlarged, so they read on a phone. */
+const ZOOM = TALL ? 4 / 3 : 1.4;
+/** A report starts this long before its cut, so its page is already arriving when the wipe clears. */
+const LEAD = 0.3;
+
+const TXT = {
+  zh: {
+    hook: { wide: ['今年，你写了多少代码？'], tall: ['今年，你写了', '多少代码？'] },
+    out: (d) => [`正在读取 ${d.repos} 个仓库……`, `✔ ${d.commits} 次提交 → commitale-${YEAR}.html`],
+    title: ['你的代码', '年度报告'],
+    titleSize: { wide: 284, tall: 226 },
+    sub: '一条命令，自动生成',
+    caps: { story: '一年的 commit，变成一份年度报告', looks: '五种画风，由你的编程人格决定', ai: 'AI 编程用量，也一起算', who: '你是哪种开发者？', nine: '九种人格，看看你是哪一种' },
+    looks: { riso: '丝网印刷', pop: '波普漫画', painterly: '油画笔触', minimal: '极简', geometric: '几何构成' },
+    posters: ['一键出海报，晒出你的一年', '横版 · 方形 · 竖版，发哪儿都合适'],
+    local: ['100% 本地运行', '不上传任何数据', '零依赖 · 开源免费'],
+    tagline: '你的 Git 年度报告',
+    star: 'MIT 开源 · 欢迎 Star ★',
+  },
+  en: {
+    hook: { wide: ['How much did you code this year?'], tall: ['How much did you', 'code this year?'] },
+    out: (d) => [`Reading ${d.repos} repositories…`, `✔ ${d.commits} commits → commitale-${YEAR}.html`],
+    title: ['YOUR YEAR', 'IN CODE'],
+    titleSize: { wide: 262, tall: 168 },
+    sub: 'One command. Zero setup.',
+    caps: { story: 'A year of commits, told as a story', looks: 'Five art styles, picked by your personality', ai: 'Your AI coding tokens, counted too', who: 'What kind of developer are you?', nine: 'Nine personalities. Which one are you?' },
+    looks: { riso: 'Riso print', pop: 'Pop comic', painterly: 'Oil paint', minimal: 'Minimal', geometric: 'Flat print' },
+    posters: ['One tap. A poster of your year.', 'Wide, square or story. Ready for any feed.'],
+    local: ['Runs 100% locally', 'Nothing is uploaded', 'Zero dependencies · MIT'],
+    tagline: 'Your git year in review',
+    star: 'Free and open source · Star it ★',
+  },
+}[LANG];
+
+/** Which report plays when. `page` is the page it opens on, `turn` when it turns to the next
+ *  one (seconds on its own clock), `guess` when the guess is answered; `clock` is when its own time starts. */
+const LOOK = { nightOwl: 'riso', weekendWarrior: 'pop', builder: 'painterly', earlyBird: 'minimal', marathoner: 'geometric' };
+const SHOTS = [
+  { at: 4, to: 6, id: 'nightOwl', page: 1 },
+  { at: 6, to: 8, id: 'weekendWarrior', page: 2 },
+  { at: 8, to: 10, id: 'builder', page: 11, turn: 0.55 },
+  { at: 10, to: 12, id: 'earlyBird', page: 5, turn: 0.55 },
+  { at: 12, to: 14, id: 'marathoner', page: 7, guess: 1.25 },
+  { at: 14, to: 16, id: 'nightOwl', page: 3 },
+  { at: 16, to: 20, id: 'nightOwl', page: 13, reel: 18 },
+];
+const CAPS = [
+  { from: 4.22, to: 6, key: 'story' },
+  { from: 6.22, to: 14, key: 'looks' },
+  { from: 14.22, to: 16, key: 'ai' },
+  { from: 16.22, to: 17.9, key: 'who' },
+  { from: 18.3, to: 20, key: 'nine' },
+];
+/** Every cut gets a wipe in a colour of what comes next. */
+const CUTS = [[4, '#FF48B0'], [6, '#F2C14E'], [8, '#B4532F'], [10, '#F3EFE6'], [12, '#3AA6A0'], [14, '#0078BF'], [16, '#FFE800'], [20, '#16161D'], [24, '#F2C14E'], [26, '#E8553A']];
+const FLASHES = [2, 18, 26];
+
+const $ = (selector, within = document) => within.querySelector(selector);
+const clamp = (x, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, x));
+/** How far through a stretch that starts at `at` and lasts `dur`: 0 before, 1 after. */
+const prog = (t, at, dur) => clamp((t - at) / dur);
+const ease = {
+  out: (p) => 1 - (1 - p) ** 3,
+  out5: (p) => 1 - (1 - p) ** 5,
+  in: (p) => p ** 3,
+  inOut: (p) => (p < 0.5 ? 4 * p ** 3 : 1 - (-2 * p + 2) ** 3 / 2),
+  back: (p) => 1 + 2.70158 * (p - 1) ** 3 + 1.70158 * (p - 1) ** 2,
+};
+const stage = $('#stage');
+stage.style.width = W + 'px';
+stage.style.height = H + 'px';
+document.body.classList.toggle('tall', TALL);
+document.documentElement.lang = LANG;
+
+/** Splits text into pieces that move on their own: characters for Chinese, words otherwise. */
+function split(el, text) {
+  el.textContent = '';
+  const units = [];
+  for (const piece of text.match(/[\u2e80-\u9fff\uff00-\uffef]|[^\s\u2e80-\u9fff\uff00-\uffef]+|\s+/g) || []) {
+    if (!piece.trim()) {
+      el.append(' ');
+      continue;
+    }
+    const mask = document.createElement('span'), unit = document.createElement('span');
+    mask.className = 'm';
+    unit.className = 'k';
+    unit.textContent = piece;
+    mask.append(unit);
+    el.append(mask);
+    units.push(unit);
+  }
+  return units;
+}
+/** Pieces rise out of their masks, one after another. */
+function rise(units, t, at, gap = 0.035, dur = 0.5) {
+  units.forEach((unit, i) => {
+    unit.style.transform = `translateY(${((1 - ease.out5(prog(t, at + i * gap, dur))) * 125).toFixed(2)}%)`;
+  });
+}
+/** Something lands hard: it comes in big, overshoots a little, and settles. Returns its scale. */
+function slam(t, at, from = 2.3, dur = 0.34) {
+  const p = prog(t, at, dur);
+  return 1 + (from - 1) * (1 - ease.back(p));
+}
+const seen = (el, on) => {
+  el.style.visibility = on ? 'visible' : 'hidden';
+};
+
+// ---- 1. The terminal --------------------------------------------------------------------
+const term = $('#term');
+const hookUnits = [];
+const TYPE_AT = 0.5, TYPE_GAP = 0.065, ENTER_AT = 1.5;
+function drawTerm(t) {
+  hookUnits.forEach((units, i) => rise(units, t, 0.04 + i * 0.12, LANG === 'zh' ? 0.03 : 0.05));
+  const win = $('.win', term), p = ease.out5(prog(t, 0.12, 0.5));
+  win.style.opacity = p;
+  win.style.transform = `translateY(${(1 - p) * 90}px) scale(${1 + 0.012 * t})`;
+  const typed = clamp(Math.floor((t - TYPE_AT) / TYPE_GAP) + 1, 0, COMMAND.length);
+  $('.typed', term).textContent = COMMAND.slice(0, typed);
+  // The cursor holds still while keys go down, and blinks otherwise.
+  const typing = t >= TYPE_AT && t < TYPE_AT + COMMAND.length * TYPE_GAP + 0.1;
+  seen($('.cur', term), t < ENTER_AT && (typing || Math.floor(t / 0.26) % 2 === 0));
+  seen($('.o1', term), t >= ENTER_AT + 0.06 && t < 2.2);
+  seen($('.o2', term), t >= ENTER_AT + 0.28 && t < 2.2);
+}
+
+// ---- 2. The title -----------------------------------------------------------------------
+const title = $('#title');
+function drawTitle(t) {
+  // It opens out of the terminal's cursor like an iris.
+  const iris = ease.inOut(prog(t, 1.8, 0.34));
+  title.style.clipPath = iris < 1 ? `circle(${(iris * Math.hypot(W, H)).toFixed(1)}px at 50% ${TALL ? 46 : 50}%)` : 'none';
+  [['.l1', 2.0, -2], ['.l2', 2.5, 1.5]].forEach(([selector, at, tilt]) => {
+    const el = $(selector, title), s = slam(t, at);
+    el.style.opacity = t >= at ? 1 : 0;
+    el.style.transform = `scale(${s.toFixed(4)}) rotate(${((s - 1) * tilt * 4).toFixed(3)}deg)`;
+  });
+  $('.l2', title).style.color = t >= 3.5 ? 'var(--yellow)' : '';
+  const sub = $('.sub', title), ps = ease.out5(prog(t, 3.0, 0.4));
+  sub.style.opacity = t >= 3 ? 1 : 0;
+  sub.style.transform = `translateX(${((1 - ps) * -140).toFixed(1)}px) rotate(-2deg) scale(${slam(t, 3.5, 1.12, 0.25).toFixed(4)})`;
+  const drift = t - 2;
+  $('.c1', title).style.transform = `translate(${((1 - ease.out5(prog(t, 2.0, 0.6))) * 700 - drift * 14).toFixed(1)}px,${(drift * 8).toFixed(1)}px)`;
+  $('.c2', title).style.transform = `translateY(${((1 - ease.out5(prog(t, 2.2, 0.6))) * 400).toFixed(1)}px)`;
+  $('.c3', title).style.transform = `translateX(${((1 - ease.out5(prog(t, 2.45, 0.6))) * 900 + drift * 22).toFixed(1)}px)`;
+  $('.yr', title).style.transform = `translateX(${(drift * -16).toFixed(1)}px)`;
+  const brand = ease.out5(prog(t, 2.15, 0.4));
+  $('.brand', title).style.opacity = brand;
+  $('.brand', title).style.transform = `translateY(${(1 - brand) * -30}px)`;
+}
+
+// ---- 3. The reports ---------------------------------------------------------------------
+const foot = $('#foot'), cap = $('#cap'), tag = $('#tag'), wipe = $('#wipe'), flash = $('#flash');
+async function loadShot(shot) {
+  const frame = document.createElement('iframe');
+  frame.style.width = W / ZOOM + 'px';
+  frame.style.height = H / ZOOM + 'px';
+  frame.src = `/site/${LANG === 'zh' ? 'zh-' : ''}sample-${shot.id}.html#${shot.page}`;
+  foot.append(frame);
+  await new Promise((done) => frame.addEventListener('load', done, { once: true }));
+  const doc = frame.contentDocument;
+  // The demo's own badge and the report's buttons stay out of the picture.
+  doc.head.insertAdjacentHTML('beforeend', '<style>.demo-badge,.nav,.music{display:none!important}</style>');
+  await doc.fonts.ready;
+  Object.assign(shot, { frame, win: frame.contentWindow, doc, clock: shot.at - LEAD });
+  if (shot.reel) {
+    // The reel must land exactly on the beat, so its clock starts that much before.
+    const faces = JSON.parse($('.avatar[data-reel]', doc).dataset.reel).length;
+    let ms = 400;
+    shot.blips = [];
+    for (let k = 1; k < faces - 1; k++) {
+      shot.blips.push(ms);
+      ms += 45 + 320 * (k / faces) ** 3;
+    }
+    shot.clock = shot.reel - ms / 1000;
+    shot.blips = shot.blips.map((at) => shot.clock + at / 1000);
+  }
+  frame.style.transform = `scale(${ZOOM})`;
+  shot.win.__clock?.step(0);
+}
+function drawFootage(t) {
+  for (const shot of SHOTS) {
+    seen(shot.frame, t >= shot.at && t < shot.to);
+    const local = t - shot.clock;
+    if (local < 0 || t >= shot.to || !shot.win.__clock) continue;
+    // Each cut lands with a small push in.
+    shot.frame.style.transform = `scale(${(ZOOM * (1 + 0.035 * (1 - ease.out5(prog(t, shot.at, 0.45))))).toFixed(5)})`;
+    if (shot.turn && local >= shot.turn && !shot.turned) {
+      shot.turned = true;
+      // The way a reader turns it: with the arrow key.
+      shot.doc.body.dispatchEvent(new shot.win.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    }
+    if (shot.guess && local >= shot.guess && !shot.guessed) {
+      shot.guessed = true;
+      const guess = $('.slide.active .guess', shot.doc);
+      $(`.slide.active .choices button[data-pick="${guess.dataset.answer}"]`, shot.doc).click();
+    }
+    shot.win.__clock.step(local * 1000);
+  }
+  const line = CAPS.find((c) => t >= c.from && t < c.to);
+  seen(cap, !!line);
+  if (line) {
+    if (cap.dataset.key !== line.key) {
+      cap.dataset.key = line.key;
+      cap.textContent = TXT.caps[line.key];
+      // A caption that wraps would otherwise be as wide as it is allowed to be: fit it to its longest line.
+      cap.style.width = '';
+      cap.style.transform = 'none';
+      const range = document.createRange(), style = getComputedStyle(cap);
+      range.selectNodeContents(cap);
+      const widest = Math.max(...[...range.getClientRects()].map((r) => r.width));
+      cap.style.width = Math.ceil(widest + parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) + 2) + 'px';
+    }
+    const out = ease.in(prog(t, line.to - 0.14, 0.14));
+    cap.style.opacity = Math.min(1, prog(t, line.from, 0.08)) * (1 - out);
+    cap.style.transform = `rotate(-1.5deg) scale(${slam(t, line.from, 1.5, 0.3).toFixed(4)}) translateY(${(out * 40).toFixed(1)}px)`;
+  }
+  const shot = SHOTS.slice(0, 5).find((s) => t >= s.at + 0.26 && t < s.to);
+  seen(tag, !!shot);
+  if (shot) {
+    if (tag.dataset.id !== shot.id) {
+      tag.dataset.id = shot.id;
+      tag.innerHTML = `<b>${SHOTS.indexOf(shot) + 1}/5</b>${TXT.looks[LOOK[shot.id]]}`;
+    }
+    const p = ease.back(prog(t, shot.at + 0.26, 0.3));
+    tag.style.transform = `rotate(${(3 + (1 - p) * 14).toFixed(2)}deg) scale(${(0.4 + 0.6 * p).toFixed(4)})`;
+  }
+}
+function drawWipe(t) {
+  const cut = CUTS.find(([at]) => Math.abs(t - at) < 0.15);
+  seen(wipe, !!cut);
+  if (cut) {
+    wipe.style.background = cut[1];
+    wipe.style.transform = `translateX(${(-106 + 212 * ease.inOut(prog(t, cut[0] - 0.15, 0.3))).toFixed(2)}%) skewX(-10deg)`;
+  }
+  let glow = 0;
+  for (const at of FLASHES) if (t >= at) glow = Math.max(glow, 0.55 * Math.exp(-(t - at) * 16));
+  flash.style.opacity = glow < 0.004 ? 0 : glow.toFixed(3);
+}
+
+// ---- 4. Posters -------------------------------------------------------------------------
+const posters = $('#posters');
+let looksStack = [], trio = [], haUnits = [], hbUnits = [];
+/** A poster, drawn once onto a canvas, so moving it never redraws its textures. */
+async function poster(id, format, width) {
+  const image = new Image();
+  image.src = `/promo/cache/poster-${id}-${format}-${LANG}.svg`;
+  await image.decode();
+  const canvas = document.createElement('canvas'), height = (width * image.naturalHeight) / image.naturalWidth;
+  canvas.width = image.naturalWidth;
+  canvas.height = image.naturalHeight;
+  canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+  Object.assign(canvas.style, { width: width + 'px', height: height + 'px', marginLeft: -width / 2 + 'px', marginTop: -height / 2 + 'px', borderRadius: (28 * width) / image.naturalWidth + 'px' });
+  posters.append(canvas);
+  return canvas;
+}
+const place = (el, x, y, turn, scale) => {
+  el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${turn.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
+};
+const STACK_TURNS = [-7, 5, -3, 6, -1];
+function drawPosters(t) {
+  rise(haUnits, t, 20.1, LANG === 'zh' ? 0.025 : 0.05);
+  rise(hbUnits, t, 22.85, LANG === 'zh' ? 0.02 : 0.04);
+  $('.ha', posters).style.opacity = 1 - prog(t, 22.55, 0.2);
+  const cx = W / 2, cy = TALL ? 1010 : 622, spread = TALL ? 132 : 292;
+  looksStack.forEach((el, i) => {
+    const j = i - 2, at = 20.2 + i * 0.25;
+    const into = ease.out5(prog(t, at, 0.42)), fan = ease.inOut(prog(t, 21.55, 0.45)), away = ease.in(prog(t, 22.5 + i * 0.03, 0.3));
+    seen(el, t >= at && away < 1);
+    const x = cx + j * 20 * (1 - fan) + j * spread * fan + (1 - into) * (i % 2 ? 1 : -1) * W * 0.7;
+    const y = cy + j * 9 * (1 - fan) + Math.abs(j) * 26 * fan + (1 - into) * H * 0.5 - away * H * 1.2;
+    const turn = STACK_TURNS[i] * (1 - fan) + j * 5 * fan + (1 - into) * (i % 2 ? 40 : -40);
+    place(el, x, y, turn, (1 - 0.14 * fan) * slam(t, at + 0.1, 1.08, 0.3));
+  });
+  const spots = TALL
+    ? [[540, 700, -2], [310, 1270, 2], [800, 1270, -1.5]]
+    : [[496, 640, -2], [1222, 640, 1.5], [1694, 640, -1.5]];
+  trio.forEach((el, i) => {
+    const at = 22.8 + i * 0.12, into = ease.back(prog(t, at, 0.5));
+    seen(el, t >= at);
+    place(el, spots[i][0], spots[i][1] + (1 - into) * H * 0.9, spots[i][2] + (1 - into) * 12, 1);
+  });
+  $('.p1', posters).style.transform = `scale(${(1 + 0.05 * Math.sin(t * 2)).toFixed(4)})`;
+  $('.p2', posters).style.transform = `translateX(${((t - 20) * 18).toFixed(1)}px)`;
+}
+
+// ---- 5. Where it runs -------------------------------------------------------------------
+const local = $('#local');
+function drawLocal(t) {
+  const tops = TALL ? [560, 800, 1040] : [196, 424, 652], turns = [-3, 2, -1.5], shifts = TALL ? [-10, 14, -6] : [-150, 120, -40];
+  ['.s1', '.s2', '.s3'].forEach((selector, i) => {
+    const el = $(selector, local), at = 24 + i * 0.5, s = slam(t, at, 2.6, 0.32);
+    el.style.opacity = t >= at ? 1 : 0;
+    el.style.transform = `translate(-50%,0) translate(${shifts[i]}px,${tops[i]}px) rotate(${(turns[i] + (s - 1) * 6).toFixed(2)}deg) scale(${s.toFixed(4)})`;
+  });
+  $('.l1', local).style.transform = `scale(${(0.9 + 0.1 * ease.out5(prog(t, 24, 0.8))).toFixed(4)}) rotate(${(t * 6).toFixed(2)}deg)`;
+  $('.l2', local).style.transform = `translateY(${((1 - ease.out5(prog(t, 24.1, 0.6))) * 300).toFixed(1)}px)`;
+}
+
+// ---- 6. Where to get it -----------------------------------------------------------------
+const end = $('#end');
+let wordUnits = [];
+function drawEnd(t) {
+  wordUnits.forEach((unit, i) => {
+    unit.style.transform = `translateY(${((1 - ease.out5(prog(t, 26.08 + i * 0.04, 0.55))) * 125).toFixed(2)}%)`;
+  });
+  const fadeUp = (selector, at) => {
+    const el = $(selector, end), p = ease.out5(prog(t, at, 0.5));
+    el.style.opacity = p;
+    el.style.transform = `translateY(${((1 - p) * 40).toFixed(1)}px)`;
+  };
+  fadeUp('.tagline', 26.4);
+  fadeUp('.row', 27.0);
+  const cmd = $('.cmd', end), s = slam(t, 26.5, 2.2, 0.34);
+  cmd.style.opacity = t >= 26.5 ? 1 : 0;
+  cmd.style.transform = `translateX(-50%) rotate(${(-2 + (s - 1) * 5).toFixed(2)}deg) scale(${s.toFixed(4)})`;
+  seen($('.cmd i', end), Math.floor((t - 26.5) / 0.4) % 2 === 0);
+  const star = $('.star', end), ps = ease.back(prog(t, 27.5, 0.4));
+  star.style.opacity = t >= 27.5 ? 1 : 0;
+  star.style.transform = `scale(${(0.6 + 0.4 * ps).toFixed(4)})`;
+  star.style.transformOrigin = TALL ? '50% 50%' : '0 50%';
+  const d = t - 26;
+  $('.e1', end).style.transform = `translate(${(d * 5).toFixed(1)}px,${(d * 4).toFixed(1)}px) scale(${ease.out5(prog(t, 26, 0.7)).toFixed(4)})`;
+  $('.e2', end).style.transform = `translateX(${((1 - ease.out5(prog(t, 26.2, 0.7))) * 500 - d * 10).toFixed(1)}px)`;
+  $('.e3', end).style.transform = `translateY(${((1 - ease.out5(prog(t, 26.3, 0.7))) * 200).toFixed(1)}px)`;
+}
+
+// ---- The film ---------------------------------------------------------------------------
+function step(t) {
+  seen(term, t < 2.14);
+  if (t < 2.14) drawTerm(t);
+  seen(title, t >= 1.8 && t < 4);
+  if (t >= 1.8 && t < 4) drawTitle(t);
+  seen(foot, t >= 4 && t < 20);
+  drawFootage(t);
+  seen(posters, t >= 20 && t < 24);
+  if (t >= 20 && t < 24) drawPosters(t);
+  seen(local, t >= 24 && t < 26);
+  if (t >= 24 && t < 26) drawLocal(t);
+  seen(end, t >= 26);
+  if (t >= 26) drawEnd(t);
+  drawWipe(t);
+}
+
+async function prepare() {
+  const demo = await (await fetch('/promo/cache/demo-nightOwl.json')).json();
+  TXT.hook[SHAPE].forEach((line) => {
+    const el = document.createElement('span');
+    el.className = 'l';
+    $('.hook', term).append(el);
+    hookUnits.push(split(el, line));
+  });
+  const [o1, o2] = TXT.out({ repos: demo.repos, commits: demo.commits.toLocaleString('en-US') });
+  $('.o1', term).textContent = o1;
+  $('.o2', term).textContent = o2;
+  $('.yr', title).textContent = YEAR;
+  $('.l1', title).textContent = TXT.title[0];
+  $('.l2', title).textContent = TXT.title[1];
+  $('h1', title).style.fontSize = TXT.titleSize[SHAPE] + 'px';
+  $('.sub', title).textContent = TXT.sub;
+  haUnits = split($('.ha', posters), TXT.posters[0]);
+  hbUnits = split($('.hb', posters), TXT.posters[1]);
+  ['.s1', '.s2', '.s3'].forEach((selector, i) => {
+    $(selector, local).textContent = TXT.local[i];
+  });
+  $('.tagline', end).textContent = TXT.tagline;
+  $('.star', end).textContent = TXT.star;
+  const word = $('.word', end);
+  word.textContent = '';
+  for (const letter of 'Commitale') {
+    const mask = document.createElement('span'), unit = document.createElement('span');
+    mask.className = 'm';
+    unit.className = 'k';
+    unit.textContent = letter;
+    mask.append(unit);
+    word.append(mask);
+    wordUnits.push(unit);
+  }
+  await Promise.all([document.fonts.load("700 40px 'Space Grotesk'"), document.fonts.load("500 40px 'Space Grotesk'"), $('.qr', end).decode()]);
+  await Promise.all(SHOTS.map(loadShot));
+  // The stack shows one poster per look, the night owl's on top; then that one in all three sizes.
+  const format = TALL ? 'story' : 'wide', width = TALL ? 500 : 860;
+  for (const id of ['marathoner', 'earlyBird', 'builder', 'weekendWarrior', 'nightOwl']) looksStack.push(await poster(id, format, width));
+  trio = [await poster('nightOwl', 'wide', TALL ? 900 : 800), await poster('nightOwl', 'square', TALL ? 420 : 520), await poster('nightOwl', 'story', TALL ? 300 : 360)];
+  step(0);
+}
+
+window.__film = {
+  seconds: SECONDS,
+  ready: prepare(),
+  step,
+  /** The soundtrack as a WAV file, base64. Its cues come from the same timeline as the picture. */
+  audio: () =>
+    renderScore({
+      seconds: SECONDS,
+      keys: [...COMMAND].map((_, i) => TYPE_AT + i * TYPE_GAP),
+      enter: ENTER_AT,
+      cuts: CUTS.map(([at]) => at).filter((at) => at > 4),
+      count: [6 - LEAD + 0.1, 7.2],
+      guess: SHOTS.find((s) => s.guess).at - LEAD + SHOTS.find((s) => s.guess).guess,
+      blips: SHOTS.find((s) => s.reel).blips,
+      land: SHOTS.find((s) => s.reel).reel,
+      slams: [0, 1, 2, 3, 4].map((i) => 20.3 + i * 0.25),
+      stamps: [24, 24.5, 25, 26.5],
+    }),
+};
+</script>
+</body>
+</html>
