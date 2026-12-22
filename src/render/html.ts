@@ -1,5 +1,5 @@
 import { calendar, escapeXml as esc, fmt, heatLevels, pct } from '../format.ts';
-import type { Strings } from '../i18n.ts';
+import type { Daypart, Strings } from '../i18n.ts';
 import { aiStyle } from '../ai.ts';
 import { change, type CommitType, type Moment, type PersonaId, type Wrapped } from '../stats.ts';
 import { CARD_SIZES, FONT, type CardFormat } from './card.ts';
@@ -88,6 +88,21 @@ ${SCRIPT}
 }
 
 const reveal = (d: number): string => `class="reveal" style="--d:${d}"`;
+
+const CJK = /[⺀-鿿가-힯＀-￯]/;
+const PIECES = /[⺀-鿿가-힯＀-￯]|[^\s⺀-鿿가-힯＀-￯]+/g;
+
+/**
+ * A headline that rises from behind a mask, word by word (character by character in
+ * CJK, which has no spaces to break on). Screen readers get the text whole.
+ */
+function kinetic(tag: string, text: string, classes = ''): string {
+  let i = 0;
+  const pieces = esc(text).replace(PIECES, (piece) => `<span class="w"><span style="--i:${i++}">${piece}</span></span>`);
+  // How long the text is, so a long name gets smaller type: a CJK character is about two Latin ones.
+  const length = Math.round([...text].reduce((n, ch) => n + (CJK.test(ch) ? 1.9 : 1), 0));
+  return `<${tag} class="kin${classes ? ` ${classes}` : ''}" style="--n:${length}" aria-label="${esc(text)}"><span aria-hidden="true">${pieces}</span></${tag}>`;
+}
 const count = (n: number, prefix = ''): string =>
   `<span data-count="${n}" data-prefix="${prefix}">${prefix}${fmt(n)}</span>`;
 
@@ -120,10 +135,11 @@ function intro(w: Wrapped, t: Strings): string {
   const { cells, cols } = heatCells(w);
   return `<div class="backdrop" aria-hidden="true"><div class="hero-year">${w.year}</div></div>
 <div class="kicker" ${reveal(0)}>commitale · ${w.year}</div>
-<h1 ${reveal(1)}>${esc(t.hello(w.name, w.year))}</h1>
-<div ${reveal(2)}><div class="heat mini" aria-hidden="true" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${cells}</div></div>
-<div class="hint" ${reveal(3)}>${esc(t.scroll)} <span class="arrow">→</span></div>
-<div class="label sound" ${reveal(4)}>🎧 ${esc(t.soundHint)}</div>`;
+${kinetic('h1', t.hello(w.name, w.year), 'hero')}
+<p class="sub teaser" ${reveal(4)}>${esc(t.teaser(w))}</p>
+<div ${reveal(5)}><div class="heat mini" aria-hidden="true" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${cells}</div></div>
+<div class="hint" ${reveal(6)}>${esc(t.scroll)} <span class="arrow">→</span></div>
+<div class="label sound" ${reveal(7)}>🎧 ${esc(t.soundHint)}</div>`;
 }
 
 function commits(w: Wrapped, t: Strings): string {
@@ -134,15 +150,15 @@ function commits(w: Wrapped, t: Strings): string {
       return `<div class="col${peak ? ' peak' : ''}" style="--v:${(v / max).toFixed(3)};--i:${m}" title="${esc(t.months[m])} · ${esc(t.commitsN(v))}">${peak ? `<b>${fmt(v)}</b>` : ''}<i></i><span>${esc(t.months[m])}</span></div>`;
     })
     .join('');
-  return `<div class="split">
+  return `<div class="big mega reveal" style="--d:0;--n:${fmt(w.commits).length}">${count(w.commits)}</div>
+<div class="split under">
 <div>
-  <div class="big" ${reveal(0)}>${count(w.commits)}</div>
   <h2 ${reveal(1)}>${esc(t.commitsLabel(w.commits))}</h2>
   ${delta(w.commits, w.previous?.commits, w, t, 2)}
   <p class="sub" ${reveal(2)}>${esc(t.commitsSub(w.repos, w.activeDays))}</p>
   <p class="sub" ${reveal(3)}>${esc(t.showedUp(Math.max(1, pct(w.activeDays / w.daysInYear))))}</p>
 </div>
-<div class="viz" ${reveal(3)}>
+<div class="viz compact" ${reveal(3)}>
   <div class="viz-title">${esc(t.monthsTitle)}</div>
   <div class="cols">${columns}</div>
   <p class="label">${esc(t.peakMonth(t.months[w.peakMonth]))}</p>
@@ -208,7 +224,18 @@ function rhythm(w: Wrapped, t: Strings): string {
   const days = [1, 2, 3, 4, 5, 6, 0]
     .map((d) => `<div class="row${d === w.peakWeekday ? ' peak' : ''}"><span>${esc(t.weekdays[d])}</span><b><i style="width:${(w.byWeekday[d] / maxDay) * 100}%"></i></b><em>${fmt(w.byWeekday[d])}</em></div>`)
     .join('');
+  // Asked before it is answered: the page holds its charts back until you pick, or move on.
+  const h = w.peakHour;
+  const answer: Daypart = h >= 5 && h < 12 ? 'morning' : h >= 12 && h < 18 ? 'afternoon' : h >= 18 && h < 22 ? 'evening' : 'night';
+  const choices = (['morning', 'afternoon', 'evening', 'night'] as const).map((part) => `<button data-pick="${part}">${esc(t.dayparts[part])}</button>`).join('');
   return `<div class="kicker" ${reveal(0)}>${esc(t.rhythmTitle)}</div>
+<div class="guess" data-answer="${answer}" data-right="${esc(t.guessRight)}" data-wrong="${esc(t.guessWrong)}">
+  ${kinetic('h1', t.guessQuestion)}
+  <div class="choices" ${reveal(4)}>${choices}</div>
+  <p class="label" ${reveal(5)}>${esc(t.guessSkip)}</p>
+</div>
+<div class="answer">
+<p class="verdict" hidden></p>
 <h2 ${reveal(1)}>${esc(t.peakHour(t.hour(w.peakHour)))}</h2>
 <div class="split">
 <div ${reveal(2)}>
@@ -219,6 +246,7 @@ function rhythm(w: Wrapped, t: Strings): string {
   <div class="viz-title">${esc(t.weekdaysTitle)}</div>
   <div class="rows days">${days}</div>
   <p class="label">${esc(t.peakDay(t.weekdays[w.peakWeekday]))}</p>
+</div>
 </div>
 </div>`;
 }
@@ -458,7 +486,7 @@ h2{font-family:var(--display);font-size:clamp(26px,4.6vw,44px);letter-spacing:-.
 .delta.up{color:var(--plus)}.delta.down{color:var(--minus)}
 .field .delta,.stage .delta{background:var(--ink);color:var(--bg)}
 .plus{color:var(--plus)}.minus{color:var(--minus)}
-.hint{margin-top:48px;color:var(--muted)}
+.hint{margin-top:32px;color:var(--muted)}
 .arrow{display:inline-block;animation:nudge 1.6s ease-in-out infinite}
 @keyframes nudge{50%{transform:translateX(6px)}}
 .heat{display:grid;grid-template-rows:repeat(7,1fr);gap:3px;margin:8px 0 36px}
@@ -608,12 +636,33 @@ code{display:inline-block;margin-top:8px;padding:8px 12px;border-radius:10px;bac
 .quirk-big.long{font-size:clamp(30px,4vw,52px);padding-right:60px}
 .quirk p{margin:12px 0 0;font-size:clamp(15px,1.9vw,20px);line-height:1.4;color:var(--muted);text-wrap:pretty}
 .reveal{opacity:0;transform:translateY(24px);transition:opacity .8s cubic-bezier(.2,.7,.2,1),transform .8s cubic-bezier(.2,.7,.2,1);transition-delay:calc(var(--d,0)*120ms)}
+/* The big numbers land: they swell up from small and overshoot a little. */
+.big.reveal{transform:translateY(.2em) scale(.7);transform-origin:left bottom;transition:opacity .45s ease,transform .95s cubic-bezier(.2,1.4,.35,1);transition-delay:calc(var(--d,0)*120ms)}
+/* Headlines rise from behind a mask, one word after another. */
+.kin .w{display:inline-block;overflow:hidden;vertical-align:bottom;padding:.1em .08em .16em 0;margin:-.1em -.08em -.16em 0}
+.kin .w>span{display:inline-block;transform:translateY(118%);transition:transform .9s cubic-bezier(.16,.84,.24,1);transition-delay:calc(120ms + var(--i)*55ms)}
+.in .kin .w>span{transform:none}
+/* The opening headline, as big as its length allows: about three lines on a wide screen. */
+.hero{font-size:clamp(40px,min(8.4vw,14vh,calc(400vw / var(--n))),120px);line-height:1;margin-bottom:20px}
+.teaser{margin:0 0 28px;color:var(--ink);font-weight:700}
+/* One number as wide as the page. */
+.mega{font-size:min(clamp(96px,23vw,330px),calc(min(100vw - 48px,1040px) / (var(--n) * .62)));line-height:.86;margin-bottom:.08em}
+.split.under{align-items:start}
+.viz.compact .col{height:150px}.viz.compact .col i{height:calc(var(--v) * 112px)}
+/* A guess before the answer. */
+.guess{display:none}.guessing .guess{display:block}.guessing .answer{display:none}
+.guess h1{font-size:clamp(34px,min(7.4vw,calc(330vw / var(--n))),96px);line-height:1.04}
+.choices{display:flex;flex-wrap:wrap;gap:12px;margin:4px 0 18px}
+.choices button{font-size:clamp(17px,2.2vw,24px);padding:.7em 1.3em}
+.verdict{margin:0 0 6px;font-weight:800;font-size:clamp(16px,2vw,20px)}
 .in .reveal{opacity:1;transform:none}
-@media (max-width:560px){.rows.wide .row{grid-template-columns:96px 1fr 44px;font-size:16px}.repos li{grid-template-columns:32px 1fr}.meta{grid-column:2;text-align:left}
+@media (max-width:560px){.hero{font-size:clamp(34px,min(11.5vw,calc(820vw / var(--n))),64px)}.guess h1{font-size:clamp(30px,min(10vw,calc(620vw / var(--n))),52px)}.choices{gap:8px}.choices button{flex:1 1 40%}.teaser{margin-bottom:18px}
+  .rows.wide .row{grid-template-columns:96px 1fr 44px;font-size:16px}.repos li{grid-template-columns:32px 1fr}.meta{grid-column:2;text-align:left}
   .moments{grid-template-columns:minmax(0,1fr)}.stats{gap:12px 24px;margin-top:18px}.summary-actions .buttons{margin:4px 0 12px}.summary-actions .footer{display:none}.chip{padding:4px 11px}.chips{gap:8px 10px;margin-bottom:12px}.row.type{font-size:14px}.types{gap:6px}.stack{margin-bottom:12px}.col{height:150px}.col i{height:calc(var(--v) * 110px)}.col span{font-size:9px}.cols{gap:2px}.viz{padding:18px}.hero-year{font-size:44vw;bottom:-1vh}.moment{padding:14px 16px}.moment .icon{top:12px;right:12px;width:28px;height:28px}.moments{gap:10px}.when{font-size:19px;margin:4px 0 6px}blockquote{margin-bottom:6px;-webkit-line-clamp:2}.months{font-size:10px}.months span:nth-child(even){visibility:hidden}
   .repos{gap:10px}.quirks{gap:10px}.quirk{padding:16px;border-radius:18px}.quirk .icon{top:12px;right:12px;width:32px;height:32px}.quirk-big{font-size:36px}.quirk-big.long{font-size:19px;padding-right:20px;white-space:nowrap}.quirk p{font-size:14px;margin-top:8px}}
 /* Small phones (iPhone SE and the like): every page should fit one screen, no scrolling inside a story. */
 @media (max-width:560px) and (max-height:760px){.slide{padding:48px 16px 24px}.kicker{margin-bottom:10px}h2{margin:2px 0 12px}.split{gap:16px}
+  .mega{font-size:min(88px,calc((100vw - 48px) / (var(--n) * .62)))}.hero{margin-bottom:12px}.teaser{margin-bottom:12px}
   .hours{height:100px}.ticks{margin:6px 0 10px}.rows{gap:6px}.viz .label{margin-top:8px}
   .repos{gap:8px}.repos li{padding:10px 14px;gap:4px 12px}.repos .name{font-size:18px;gap:6px}.meta br{display:none}
   .types{grid-template-columns:1fr 1fr;column-gap:18px}.row.type{grid-template-columns:1fr 40px}.row.type em:first-of-type{display:none}
@@ -623,20 +672,44 @@ code{display:inline-block;margin-top:8px;padding:8px 12px;border-radius:10px;bac
   .avatar{width:92px}.emoji-wrap{margin-bottom:6px}.stats{margin-top:12px}.badges{margin-top:14px}}
 @media (prefers-reduced-motion:reduce){.slide.active{animation:calm-fade .25s ease both;clip-path:none}.slide.active.settled,.slide.active.first{animation:none}.slide.leaving .inner{transform:none;opacity:1;transition:none}.reveal{opacity:1;transform:none;transition:none}
   .music.on i,.arrow,.in .heat i,.in .hours i,.in .row b i,.landed .avatar,.in .col i,.in .ratio i,.in .share i{animation:none}
-  .persona-name .ch,.after{opacity:1;transform:none;animation:none;transition:none}.burst,.sparks{display:none}}
+  .persona-name .ch,.after,.kin .w>span{opacity:1;transform:none;animation:none;transition:none}.burst,.sparks{display:none}}
 `;
 
 const SCRIPT = `
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-function countUp(el) {
+// Set up further down; the first page is shown before then, with no sound to make.
+let Music = null;
+// Numbers count up; the first one on a page ticks as it goes.
+function countUp(el, audible) {
   if (reduced) return;
   const end = Number(el.dataset.count), prefix = el.dataset.prefix || '', t0 = performance.now();
+  let ticked = 0;
   const step = (now) => {
     const p = Math.min(1, (now - t0) / 1400);
     el.textContent = prefix + Math.round(end * (1 - Math.pow(1 - p, 3))).toLocaleString('en-US');
+    if (audible && Music && Music.on && now - ticked > 85 && p < 0.9) {
+      ticked = now;
+      Music.tick(p);
+    }
     if (p < 1) requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
+}
+
+// A guess before an answer: the page holds its answer back until you pick one or move on.
+function settleGuess(slide, pick) {
+  const guess = slide.querySelector('.guess');
+  slide.dataset.guessed = '1';
+  slide.classList.remove('guessing', 'in');
+  if (pick) {
+    const right = pick === guess.dataset.answer, verdict = slide.querySelector('.verdict');
+    verdict.textContent = right ? guess.dataset.right : guess.dataset.wrong;
+    verdict.hidden = false;
+    if (Music && Music.on) (right ? Music.ping : Music.thud)();
+  }
+  // Start the answer's entrance over, now that it is on the page.
+  void slide.offsetWidth;
+  slide.classList.add('in');
 }
 
 // The personality reveal: the reel runs through every personality's badge, slows down and
@@ -649,12 +722,15 @@ function spin(slide, box) {
     face(order[order.length - 1]);
     slide.classList.remove('spinning');
     slide.classList.add('landed');
+    if (Music) Music.hush(false);
     if (Music && Music.on) Music.chime();
   };
   if (reduced) return land();
   // Swap the face before the page shows, so the answer never flashes first.
   face(order[0]);
   slide.classList.add('spinning');
+  // The music drops away while the reel runs, and comes back when it lands.
+  if (Music) Music.hush(true);
   let k = 1;
   const step = () => {
     if (id !== spins || slides[current] !== slide) return;
@@ -683,6 +759,12 @@ function show(i, from) {
   i = Math.max(0, Math.min(slides.length - 1, i));
   if (i === current) return;
   const before = slides[current], forward = i > current;
+  // Moving on from an unanswered guess shows its answer first.
+  if (before && i === current + 1 && before.classList.contains('guessing')) return settleGuess(before);
+  if (Music) {
+    Music.hush(false);
+    if (Music.on && before) Music.turn(forward);
+  }
   slides.forEach((s, k) => {
     s.classList.toggle('active', k === i);
     s.classList.toggle('leaving', s === before);
@@ -692,6 +774,7 @@ function show(i, from) {
     if (k !== i) s.classList.remove('in', 'spinning', 'landed');
   });
   const opening = slides[i];
+  if (opening.querySelector('.guess') && !opening.dataset.guessed) opening.classList.add('guessing');
   const x = from ? from.x : forward ? innerWidth : 0, y = from ? from.y : innerHeight / 2;
   opening.style.setProperty('--ox', x + 'px');
   opening.style.setProperty('--oy', y + 'px');
@@ -715,7 +798,7 @@ function show(i, from) {
     if (started || slides[current] !== slide) return;
     started = true;
     slide.classList.add('in');
-    slide.querySelectorAll('[data-count]').forEach(countUp);
+    slide.querySelectorAll('[data-count]').forEach((el, k) => countUp(el, k === 0));
   };
   requestAnimationFrame(() => requestAnimationFrame(start));
   setTimeout(start, 80);
@@ -758,6 +841,7 @@ document.addEventListener('touchend', (e) => {
   touch = null;
   if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) (dx < 0 ? next : prev)();
 }, { passive: true });
+document.querySelectorAll('.guess button').forEach((b) => b.addEventListener('click', () => settleGuess(b.closest('.slide'), b.dataset.pick)));
 document.querySelector('.nav .prev').addEventListener('click', prev);
 document.querySelector('.nav .next').addEventListener('click', next);
 show((parseInt(location.hash.slice(1), 10) || 1) - 1);
@@ -816,11 +900,26 @@ const actions = {
 document.querySelectorAll('[data-action]').forEach((b) => b.addEventListener('click', () => actions[b.dataset.action](b)));
 
 // Background music, synthesised live with Web Audio: no audio files, nothing to license.
-// A mellow loop, two bars per chord: Am9, Fmaj7, Cmaj7, G6.
-const Music = (() => {
+// Two bars per chord: Am9, Fmaj7, Cmaj7, G6. Each look plays them its own way: its
+// tempo and key, the voices that carry the chords and the tune, its drums and its swing.
+Music = (() => {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return null;
-  const BPM = 84, EIGHTH = 60 / BPM / 2;
+  // pad and lead: [wave, level, filter cutoff]. every: eighths between the tune's notes.
+  // kicks: which of the bar's 16 steps. hats: 0 none, 1 off-beats, 2 every step.
+  const SOUNDS = {
+    geometric: { bpm: 84, key: 0, pad: ['triangle', 0.035, 900], lead: ['sine', 0.045, 2400], every: 2, bass: 'sine', kicks: [0, 8], hats: 1, swing: 0, wet: 0.35 },
+    // A comic: quick, bright and square, with a busy kick.
+    pop: { bpm: 104, key: 2, pad: ['square', 0.012, 1100], lead: ['square', 0.018, 3000], every: 1, bass: 'triangle', kicks: [0, 6, 8, 14], hats: 2, swing: 0, wet: 0.2 },
+    // Oil paint: slow and warm, no drums, a long hall.
+    painterly: { bpm: 70, key: -3, pad: ['sine', 0.05, 800], lead: ['triangle', 0.04, 1800], every: 4, bass: 'sine', kicks: [], hats: 0, swing: 0, wet: 0.6 },
+    // Paper and one ink: the chords and a single note now and then.
+    minimal: { bpm: 62, key: -5, pad: ['sine', 0.04, 700], lead: ['sine', 0.04, 2000], every: 8, bass: 'sine', kicks: [], hats: 0, swing: 0, wet: 0.5 },
+    // A print shop: dusty chords and a lazy swing.
+    riso: { bpm: 92, key: 0, pad: ['sawtooth', 0.011, 600], lead: ['triangle', 0.045, 2000], every: 2, bass: 'sine', kicks: [0, 7, 8], hats: 1, swing: 0.18, wet: 0.3 },
+  };
+  const S = SOUNDS[(document.body.className.match(/look-([a-z]+)/) || [])[1]] || SOUNDS.geometric;
+  const EIGHTH = 60 / S.bpm / 2, LEVEL = 0.5;
   const CHORDS = [[57, 60, 64, 67, 71], [53, 57, 60, 64, 69], [48, 52, 55, 59, 64], [55, 59, 62, 64, 67]];
   const ARP = [0, 2, 4, 3, 1, 2, 4, 3];
   const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
@@ -839,34 +938,39 @@ const Music = (() => {
     o.start(t);
     o.stop(t + dur + 0.05);
   }
-  function kick(t) {
+  function kick(t, level) {
     const o = ctx.createOscillator(), g = ctx.createGain();
     o.frequency.setValueAtTime(110, t);
     o.frequency.exponentialRampToValueAtTime(40, t + 0.18);
-    g.gain.setValueAtTime(0.32, t);
+    g.gain.setValueAtTime(level || 0.32, t);
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
     o.connect(g).connect(out);
     o.start(t);
     o.stop(t + 0.32);
   }
-  function hat(t) {
+  // Filtered noise: a hi-hat when short and high, a breath when it sweeps.
+  function hiss(t, dur, level, type, from, to) {
     const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
     s.buffer = noise;
-    f.type = 'highpass';
-    f.frequency.value = 7000;
-    g.gain.setValueAtTime(0.025, t);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+    s.loop = true;
+    f.type = type;
+    f.frequency.setValueAtTime(from, t);
+    if (to) f.frequency.exponentialRampToValueAtTime(to, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(level, t + Math.min(0.01, dur / 3) + (to ? dur / 3 : 0));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     s.connect(f).connect(g).connect(out);
     s.start(t);
-    s.stop(t + 0.06);
+    s.stop(t + dur + 0.02);
   }
   function play(i, t) {
-    const chord = CHORDS[Math.floor(i / 16) % CHORDS.length], s = i % 16;
-    if (s === 0) chord.slice(0, 4).forEach((m) => note(m, t, EIGHTH * 16, 'triangle', 0.035, 900));
-    if (s === 0 || s === 8) note(chord[0] - 24, t, EIGHTH * 6, 'sine', 0.18, 400);
-    if (s % 2 === 0) note(chord[ARP[(s / 2) % ARP.length]] + 12, t, EIGHTH * 1.6, 'sine', 0.045, 2400);
-    if (s % 8 === 0) kick(t);
-    if (s % 2 === 1) hat(t);
+    const chord = CHORDS[Math.floor(i / 16) % CHORDS.length].map((m) => m + S.key), s = i % 16;
+    if (s % 2) t += S.swing * EIGHTH;
+    if (s === 0) chord.slice(0, 4).forEach((m) => note(m, t, EIGHTH * 16, S.pad[0], S.pad[1], S.pad[2]));
+    if (s === 0 || s === 8) note(chord[0] - 24, t, EIGHTH * 6, S.bass, 0.18, 400);
+    if (s % S.every === 0) note(chord[ARP[(s / S.every) % ARP.length]] + 12, t, EIGHTH * Math.max(1.6, S.every * 0.9), S.lead[0], S.lead[1], S.lead[2]);
+    if (S.kicks.includes(s)) kick(t);
+    if (S.hats === 2 || (S.hats === 1 && s % 2 === 1)) hiss(t, 0.05, S.hats === 2 ? 0.018 : 0.025, 'highpass', 7000);
   }
   function tick() {
     while (next < ctx.currentTime + 0.25) {
@@ -887,21 +991,39 @@ const Music = (() => {
       for (let k = 0; k < len; k++) d[k] = (Math.random() * 2 - 1) * Math.pow(1 - k / len, 3);
     }
     verb.buffer = ir;
-    wet.gain.value = 0.35;
+    wet.gain.value = S.wet;
     out.connect(master);
     out.connect(verb);
     verb.connect(wet).connect(master);
     master.connect(ctx.destination);
-    noise = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.1), ctx.sampleRate);
+    noise = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.5), ctx.sampleRate);
     const d = noise.getChannelData(0);
     for (let k = 0; k < d.length; k++) d[k] = Math.random() * 2 - 1;
+  }
+  function fade(level, seconds) {
+    master.gain.cancelScheduledValues(ctx.currentTime);
+    master.gain.setValueAtTime(master.gain.value, ctx.currentTime);
+    master.gain.linearRampToValueAtTime(level, ctx.currentTime + seconds);
   }
   return {
     get on() { return on; },
     /** A soft tick for each face of the personality reel. */
-    blip() { if (on) note(88, ctx.currentTime, 0.06, 'square', 0.012, 5000); },
-    /** A bright arpeggio when the personality lands. */
-    chime() { if (on) [72, 76, 79, 84, 88].forEach((m, k) => note(m, ctx.currentTime + k * 0.06, 1.4, 'triangle', 0.05, 4500)); },
+    blip() { if (on) note(88, ctx.currentTime, 0.06, 'square', 0.03, 5000); },
+    /** A bright arpeggio over a low thump when the personality lands. */
+    chime() {
+      if (!on) return;
+      kick(ctx.currentTime, 0.5);
+      [72, 76, 79, 84, 88].forEach((m, k) => note(m + S.key, ctx.currentTime + k * 0.06, 1.4, 'triangle', 0.05, 4500));
+    },
+    /** Turning a page: a breath of noise, rising going forward and falling going back. */
+    turn(forward) { if (on) hiss(ctx.currentTime, 0.32, 0.05, 'bandpass', forward ? 500 : 2600, forward ? 2600 : 500); },
+    /** A number counting up: quiet ticks that climb as it nears its total. */
+    tick(progress) { if (on) note(79 + S.key + Math.round(progress * 9), ctx.currentTime, 0.05, 'sine', 0.014, 5000); },
+    /** A right guess, and a wrong one. */
+    ping() { if (on) [76, 83].forEach((m, k) => note(m + S.key, ctx.currentTime + k * 0.09, 0.9, 'triangle', 0.05, 4500)); },
+    thud() { if (on) note(45 + S.key, ctx.currentTime, 0.45, 'sine', 0.14, 300); },
+    /** Drops the music low, for the moment before a reveal, and brings it back. */
+    hush(quiet) { if (on) fade(quiet ? 0.1 : LEVEL, 0.35); },
     start() {
       if (!ctx) setup();
       clearTimeout(stopTimer);
@@ -909,16 +1031,12 @@ const Music = (() => {
       next = ctx.currentTime + 0.1;
       clearInterval(timer);
       timer = setInterval(tick, 60);
-      master.gain.cancelScheduledValues(ctx.currentTime);
-      master.gain.setValueAtTime(master.gain.value, ctx.currentTime);
-      master.gain.linearRampToValueAtTime(0.5, ctx.currentTime + 1.5);
+      fade(LEVEL, 1.5);
       on = true;
     },
     stop() {
       if (!ctx) return;
-      master.gain.cancelScheduledValues(ctx.currentTime);
-      master.gain.setValueAtTime(master.gain.value, ctx.currentTime);
-      master.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.4);
+      fade(0, 0.4);
       stopTimer = setTimeout(() => { clearInterval(timer); ctx.suspend(); }, 450);
       on = false;
     },

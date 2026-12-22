@@ -114,6 +114,14 @@ for (const lang of ['en', 'zh'] as const) {
         // Each personality's report is drawn in its own look; only the painterly one needs filters.
         assert.ok(html.includes(`<body class="look-${LOOKS[persona]}">`), `${persona} look`);
         assert.equal(html.includes('id="lk-paint"'), LOOKS[persona] === 'painterly', `${persona} paint filters`);
+        // The opening headline rises word by word, and screen readers still get it whole.
+        assert.ok(html.includes(`aria-label="${esc(t.hello(w.name, 2026))}"`) && html.includes('class="kin hero"'), `${persona} opening headline`);
+        assert.ok(html.includes(esc(t.teaser(w))), `${persona} opening hook`);
+        // The rhythm page asks before it answers: four choices, one of them right (commits are at 11 PM).
+        assert.equal([...html.matchAll(/<button data-pick="(\w+)">/g)].length, 4, `${persona} guess choices`);
+        assert.ok(html.includes('class="guess" data-answer="night"'), `${persona} guess answer`);
+        // The first page is shown before the music is set up, so the name must exist by then.
+        assert.ok(html.indexOf('let Music = null') > 0 && html.indexOf('let Music = null') < html.indexOf('function show('), `${persona} music declared before the first page`);
         const ids = [...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
         assert.equal(new Set(ids).size, ids.length, `${persona} page ids are unique`);
       }

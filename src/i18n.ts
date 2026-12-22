@@ -11,6 +11,9 @@ export interface Persona {
   desc: (w: Wrapped) => string;
 }
 
+/** The four stretches of a day the rhythm page asks you to guess between. */
+export type Daypart = 'morning' | 'afternoon' | 'evening' | 'night';
+
 export interface Strings {
   htmlLang: string;
   weekdays: string[];
@@ -19,6 +22,14 @@ export interface Strings {
   hour: (h: number) => string;
 
   hello: (name: string, year: number) => string;
+  /** The opening page's hook: a few of the year's numbers, before any page explains them. */
+  teaser: (w: Wrapped) => string;
+  /** The guess before the rhythm page gives its answer. */
+  guessQuestion: string;
+  dayparts: Record<Daypart, string>;
+  guessRight: string;
+  guessWrong: string;
+  guessSkip: string;
   scroll: string;
   commitsLabel: (n: number) => string;
   commitsSub: (repos: number, days: number) => string;
@@ -172,6 +183,19 @@ const en: Strings = {
   hour: (h) => `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}`,
 
   hello: (name, year) => `${name}, here's your ${year} coding recap`,
+  teaser: (w) =>
+    [
+      `${w.activeDays === 1 ? '1 day' : `${fmt(w.activeDays)} days`} of code.`,
+      w.longestStreak.days >= 3 ? `A ${fmt(w.longestStreak.days)}-day streak.` : '',
+      w.latestNight ? `One commit at ${w.latestNight.time}.` : '',
+    ]
+      .filter(Boolean)
+      .join(' '),
+  guessQuestion: 'Take a guess: when do you commit the most?',
+  dayparts: { morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening', night: 'Late night' },
+  guessRight: 'Good guess. You know yourself.',
+  guessWrong: 'Not quite.',
+  guessSkip: 'Or tap anywhere else to see the answer.',
   scroll: 'Tap or press → to begin',
   commitsLabel: (n) => (n === 1 ? 'commit' : 'commits'),
   commitsSub: (repos, days) => `across ${fmt(repos)} ${repos === 1 ? 'repo' : 'repos'}, on ${days === 1 ? '1 day' : `${fmt(days)} different days`}`,
@@ -387,6 +411,13 @@ const zh: Strings = {
   hour: (h) => `${h}:00`,
 
   hello: (name, year) => `${name}，这是你的 ${year} Coding 年度报告`,
+  teaser: (w) =>
+    [`${fmt(w.activeDays)} 天在写代码。`, w.longestStreak.days >= 3 ? `最长连续 ${fmt(w.longestStreak.days)} 天。` : '', w.latestNight ? `还有一次提交在 ${w.latestNight.time}。` : ''].join(''),
+  guessQuestion: '猜一猜：你最常在什么时候提交？',
+  dayparts: { morning: '早上', afternoon: '下午', evening: '晚上', night: '深夜' },
+  guessRight: '猜对了，你很了解自己。',
+  guessWrong: '没猜对。',
+  guessSkip: '也可以点别处直接看答案。',
   scroll: '点击或按 → 开始',
   commitsLabel: () => '次提交',
   commitsSub: (repos, days) => `分布在 ${fmt(repos)} 个仓库，共 ${fmt(days)} 天`,
