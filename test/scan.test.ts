@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { expandHome, findRepos, samePath, searchRoots, withTimeout } from '../src/scan.ts';
+import { expandHome, findRepos, samePath, searchRoots, withCurrent, withTimeout } from '../src/scan.ts';
 
 test('expandHome resolves a leading ~ in both slash styles', () => {
   assert.equal(expandHome('~'), homedir());
@@ -59,6 +59,14 @@ test('withTimeout gives up on a promise that never settles', async () => {
   assert.equal(await withTimeout(new Promise<string>(() => {}), 20, 'gave up'), 'gave up');
   assert.equal(await withTimeout(Promise.resolve('done'), 1000, 'gave up'), 'done');
   assert.equal(await withTimeout(Promise.resolve('no limit'), undefined, 'gave up'), 'no limit');
+});
+
+test('the project you are in joins what the search found, unless it is already there or is the home folder', () => {
+  const found = ['/home/ada/code/app', '/home/ada/code/site'];
+  assert.deepEqual(withCurrent(found, '/mnt/deep/a/b/c/d/project', '/home/ada'), [...found, '/mnt/deep/a/b/c/d/project']);
+  assert.deepEqual(withCurrent(found, '/home/ada/code/app/', '/home/ada'), found);
+  assert.deepEqual(withCurrent(found, '/home/ada', '/home/ada'), found);
+  assert.deepEqual(withCurrent(found, undefined, '/home/ada'), found);
 });
 
 test('searchRoots starts with the home folder', async () => {

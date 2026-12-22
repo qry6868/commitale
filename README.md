@@ -30,9 +30,9 @@ English · [简体中文](docs/README.zh-CN.md)
    npx commitale
    ```
 
-   Commitale finds your repositories on its own. Inside a project, it wraps that project. Otherwise it looks under the current folder, then searches your home folder (and your other drives on Windows), and lists what it found.
+   That's all. Wherever you run it from, Commitale searches your home folder (and your other drives on Windows) for git repositories, lists what it found, and wraps them all.
 
-   Want specific folders only? Name them: `npx commitale ~/code` or `npx commitale D:\projects`.
+   Want less? Name a folder: `npx commitale .` for just the project you're in, or `npx commitale ~/code` or `npx commitale D:\projects`.
 3. **Read your year.** The report opens in your browser. Scroll through it; the last page has buttons to download your share card.
 
 The report (`commitale-2026.html`) and card (`commitale-2026.svg`) are saved in the folder you ran the command from, so you can open them again later. Something went wrong? See [Troubleshooting](#troubleshooting).
@@ -109,7 +109,8 @@ The share cards never show repo names or commit messages; only the report you ke
 ## More ways to run it
 
 ```bash
-npx commitale                       # finds your repos automatically
+npx commitale                       # every repo it can find
+npx commitale .                     # just the project you're in
 npx commitale ~/code ~/work         # several folders
 npx commitale ~/code --year 2025    # another year
 npx commitale . --all-authors --name "Team Rocket"   # a team report

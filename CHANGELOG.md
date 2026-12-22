@@ -4,6 +4,7 @@
 
 **[See it live](https://qry6868.github.io/commitale/)**, or browse [every personality and its look](https://qry6868.github.io/commitale/personalities.html).
 
+- **One command covers everything, wherever you run it.** `npx commitale` used to wrap only the project you were standing in; now it always searches your home folder and drives and wraps every repository it finds. For just one project, name it: `npx commitale .`
 - **A stronger opening.** The first page sets your name in huge type that rises word by word, then hooks you with your year's own numbers before any page explains them.
 - **Numbers that land.** Your commit count fills the page, and the big numbers swell in instead of fading.
 - **A guess along the way.** Before the report says when you commit the most, it asks you to pick. Move on without picking and it shows the answer first.

@@ -12,7 +12,7 @@ import { renderCard } from './render/card.ts';
 import { renderPoster } from './render/poster.ts';
 import { renderHtml } from './render/html.ts';
 import { renderTerminal } from './render/terminal.ts';
-import { expandHome, findRepos, samePath, searchRoots } from './scan.ts';
+import { expandHome, findRepos, searchRoots, withCurrent } from './scan.ts';
 import { computeStats } from './stats.ts';
 import type { Commit } from './types.ts';
 
@@ -25,9 +25,9 @@ const HELP = `
   Finds your git repositories and builds a year-in-review report from your
   commits. Everything runs locally; nothing is uploaded.
 
-  With no folders, it uses the repo you're in, or the repos under the
-  current folder, or else searches your home folder (and other drives on
-  Windows).
+  With no folders, it finds every repository in your home folder (and on
+  your other drives on Windows), wherever you run it from. Name a folder to
+  wrap only what is in it: "npx commitale ." for the project you're in.
 
   Options
     -y, --year <year>      Year to wrap (default: this year; last year in January)
@@ -49,6 +49,7 @@ const HELP = `
 
   Examples
     npx commitale
+    npx commitale .
     npx commitale ~/code
     npx commitale ~/work ~/side-projects --author me@work.com --author me@home.dev
     npx commitale . --all-authors --name "Team Rocket"
@@ -227,24 +228,22 @@ async function main(): Promise<number> {
 }
 
 /**
- * With no folder given: the repo you're in; else the repos under the current folder;
- * else the likely places on this machine (home folder, other drives).
+ * With no folder given: every repository in the likely places on this machine (home
+ * folder, other drives), wherever the command is run from. A year in review is about all
+ * your work, and a terminal is as likely to be open inside one project as anywhere. The
+ * project you're in is added if the search didn't reach it.
  */
 async function findDefaultRepos(depth: number, t: Strings): Promise<string[]> {
-  const top = await repoRoot('.');
-  // A home folder kept under git (dotfiles) shouldn't hide every other project.
-  if (top && !samePath(top, homedir())) return findRepos([top], depth);
-  if (!samePath('.', homedir())) {
-    const here = await findRepos(['.'], depth);
-    if (here.length > 0) return here;
-  }
-
   const roots = await searchRoots();
   process.stderr.write(`${t.searching(roots.join(', '))}\n`);
-  const repos = await findRepos(roots, depth, {
-    timeLimitMs: 20_000,
-    onTimeout: (root) => process.stderr.write(`${t.scanTimeout(root)}\n`),
-  });
+  const [found, here] = await Promise.all([
+    findRepos(roots, depth, {
+      timeLimitMs: 20_000,
+      onTimeout: (root) => process.stderr.write(`${t.scanTimeout(root)}\n`),
+    }),
+    repoRoot('.'),
+  ]);
+  const repos = withCurrent(found, here, homedir());
   if (repos.length > 0) process.stderr.write(`${t.found(repos.map((r) => basename(r)))}\n`);
   return repos;
 }

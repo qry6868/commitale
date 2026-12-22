@@ -90,13 +90,13 @@ test('works from a subfolder of a repo and fails clearly outside one', () => {
   }
 });
 
-test('with no folder: the repos under the current folder, or the repo you are in', () => {
-  const here = runIn(join(dir, 'repos'), '--year', '2025', '--author', DEMO_AUTHOR.email, '--json');
+test('"." wraps the repos under the current folder, or the repo you are in', () => {
+  const here = runIn(join(dir, 'repos'), '.', '--year', '2025', '--author', DEMO_AUTHOR.email, '--json');
   assert.equal(here.status, 0, here.stderr);
   assert.equal(JSON.parse(here.stdout).repos, 5);
   assert.doesNotMatch(here.stderr, /Looking for git repositories/);
 
-  const inside = runIn(join(dir, 'repos', 'nebula-ui', 'src'), '--year', '2025', '--author', DEMO_AUTHOR.email, '--json');
+  const inside = runIn(join(dir, 'repos', 'nebula-ui', 'src'), '.', '--year', '2025', '--author', DEMO_AUTHOR.email, '--json');
   assert.equal(inside.status, 0, inside.stderr);
   assert.equal(JSON.parse(inside.stdout).repos, 1);
 });

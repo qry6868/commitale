@@ -30,9 +30,9 @@
    npx commitale
    ```
 
-   Commitale 会自己找到你的仓库：在某个项目里运行，就只统计这个项目；否则先找当前文件夹下的项目，再搜索你的用户目录（Windows 上还会搜索其他磁盘），并列出找到了哪些仓库。
+   就这一步。不管你在哪个文件夹里运行，Commitale 都会搜索你的用户目录（Windows 上还会搜索其他磁盘）里的 git 仓库，列出找到的项目，然后全部统计。
 
-   只想统计特定文件夹？直接写上路径：`npx commitale ~/code` 或 `npx commitale D:\projects`。
+   只想统计一部分？写上文件夹：`npx commitale .` 只统计当前所在的项目，也可以写 `npx commitale ~/code` 或 `npx commitale D:\projects`。
 3. **查看你的年度报告**：报告会自动在浏览器中打开，向下滑动浏览；最后一页有下载分享卡片的按钮。
 
 报告（`commitale-2026.html`）和卡片（`commitale-2026.svg`）会保存在你运行命令时所在的文件夹里，之后可以随时再打开。遇到问题？请看[常见问题](#常见问题)。
@@ -96,7 +96,8 @@ DeepSeek Harness、Antigravity、Gemini CLI 和 WorkBuddy 是新支持的，这�
 ## 更多用法
 
 ```bash
-npx commitale                       # 自动查找你的仓库
+npx commitale                       # 统计能找到的全部仓库
+npx commitale .                     # 只统计当前所在的项目
 npx commitale ~/code ~/work         # 多个目录
 npx commitale ~/code --year 2025    # 其他年份
 npx commitale . --all-authors --name "火箭队"   # 团队报告

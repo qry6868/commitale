@@ -75,6 +75,16 @@ export async function findRepos(roots: string[], maxDepth: number, options: Find
  * A drive that doesn't answer within a second and a half (an unplugged network
  * share, an empty card reader) is left out.
  */
+/**
+ * The repos a search found, plus the one the command was run in when the search missed
+ * it (too deep, or on a drive that timed out). A home folder kept under git, for
+ * dotfiles, isn't a project and stays out.
+ */
+export function withCurrent(found: string[], here: string | undefined, home: string): string[] {
+  if (!here || samePath(here, home) || found.some((repo) => samePath(repo, here))) return found;
+  return [...found, here];
+}
+
 export async function searchRoots(): Promise<string[]> {
   const roots = [homedir()];
   if (process.platform === 'win32') {
