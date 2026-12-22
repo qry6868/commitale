@@ -1,8 +1,9 @@
 /**
- * Draws the images link previews show (assets/og-en.png, assets/og-zh.png) from the demo's
- * wide poster. Previews need a real image, not an SVG, so this takes a screenshot with
- * Chrome or Edge; scripts/site.ts just copies the results. Run it by hand when the posters
- * change:
+ * Draws the project's own pictures from the demo data: the poster and stats card the
+ * README shows (assets/demo-poster.svg, assets/demo-card.svg) and the images link
+ * previews show (assets/og-en.png, assets/og-zh.png). Previews need a real image, not an
+ * SVG, so those are screenshots taken with Chrome or Edge; scripts/site.ts just copies
+ * them. Run it by hand when the posters or the demo data change:
  *
  *   node scripts/og.ts
  *
@@ -14,7 +15,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { strings } from '../src/i18n.ts';
-import { CARD_SIZES } from '../src/render/card.ts';
+import { CARD_SIZES, renderCard } from '../src/render/card.ts';
 import { renderPoster } from '../src/render/poster.ts';
 import type { Wrapped } from '../src/stats.ts';
 
@@ -33,6 +34,11 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const json = spawnSync(process.execPath, [join(root, 'scripts', 'demo.ts'), '--json'], { stdio: ['ignore', 'pipe', 'inherit'], maxBuffer: 64 * 1024 * 1024 });
 if (json.status !== 0) process.exit(json.status ?? 1);
 const demo = JSON.parse(json.stdout.toString()) as Wrapped;
+
+// Standalone files, so they carry their fonts.
+writeFileSync(join(root, 'assets', 'demo-poster.svg'), renderPoster(demo, strings('en'), 'wide', { embedFont: true }));
+writeFileSync(join(root, 'assets', 'demo-card.svg'), renderCard(demo, strings('en'), 'wide', { embedFont: true }));
+console.log('Wrote assets/demo-poster.svg and assets/demo-card.svg');
 
 const tmp = mkdtempSync(join(tmpdir(), 'commitale-og-'));
 const [W, H] = CARD_SIZES.wide;

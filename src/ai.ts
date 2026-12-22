@@ -1,7 +1,11 @@
-import { createReadStream, existsSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { createInterface } from 'node:readline';
+import { antigravityDbs, readAntigravity } from './ai/antigravity.ts';
+import { lines, localDate, modelName, num, parse, type Skipped, type Usage } from './ai/common.ts';
+import { dshLogs, readDsh } from './ai/dsh.ts';
+import { geminiChats, readGemini } from './ai/gemini.ts';
+import { readWorkbuddy, workbuddyLogs } from './ai/workbuddy.ts';
 import type { Wrapped } from './stats.ts';
 
 /**
@@ -26,32 +30,49 @@ export interface AiStats {
   style?: AiStyleId;
 }
 
+/** Where each tool's logs are looked for. A tool left out is not read. */
 export interface AiSources {
-  claude: string[];
-  codex: string[];
+  /** Claude Code: folders of project logs. */
+  claude?: string[];
+  /** Codex: session folders. */
+  codex?: string[];
+  /** DeepSeek Harness: `sessions` folders. */
+  dsh?: string[];
+  /** Antigravity: `conversations` folders. */
+  antigravity?: string[];
+  /** Gemini CLI: `tmp` folders. */
+  gemini?: string[];
+  /** WorkBuddy: `projects` folders. */
+  workbuddy?: string[];
 }
 
-interface Usage {
-  tool: 'Claude Code' | 'Codex';
-  session: string;
-  date: string;
-  model: string;
-  input: number;
-  output: number;
-  cacheRead: number;
-  cacheWrite: number;
-}
+/** A tool's own variable can name several folders, separated by commas. */
+const listed = (value: string | undefined): string[] | undefined => {
+  const dirs = value?.split(',').map((dir) => dir.trim()).filter(Boolean);
+  return dirs?.length ? dirs : undefined;
+};
 
+/** The folders each tool uses by default, or the ones its own environment variable names. */
 export function defaultAiSources(): AiSources {
   const home = homedir();
+  const env = process.env;
+  // The Antigravity app, CLI and IDE each keep their own folder beside Gemini CLI's.
+  const antigravity = listed(env.ANTIGRAVITY_DATA_DIR) ?? [
+    ...['antigravity', 'antigravity-cli', 'antigravity-ide', 'antigravity-acp'].map((app) => join(home, '.gemini', app)),
+    join(env.XDG_CONFIG_HOME || join(home, '.config'), 'antigravity'),
+  ];
   return {
-    claude: [join(process.env.CLAUDE_CONFIG_DIR || join(home, '.claude'), 'projects')],
-    codex: [join(process.env.CODEX_HOME || join(home, '.codex'), 'sessions')],
+    claude: [join(env.CLAUDE_CONFIG_DIR || join(home, '.claude'), 'projects')],
+    codex: [join(env.CODEX_HOME || join(home, '.codex'), 'sessions')],
+    dsh: (listed(env.DSH_HOME) ?? [join(home, '.dsh')]).map((root) => join(root, 'sessions')),
+    antigravity: antigravity.flatMap((root) => [join(root, 'conversations'), join(root, 'implicit')]),
+    gemini: listed(env.GEMINI_DATA_DIR) ?? [join(home, '.gemini', 'tmp')],
+    workbuddy: (listed(env.WORKBUDDY_HOME) ?? [join(home, '.workbuddy')]).map((root) => join(root, 'projects')),
   };
 }
 
 export function hasAiSources(sources: AiSources = defaultAiSources()): boolean {
-  return [...sources.claude, ...sources.codex].some((dir) => existsSync(dir));
+  return Object.values(sources).flat().some((dir) => existsSync(dir));
 }
 
 export interface AiOptions {
@@ -61,23 +82,32 @@ export interface AiOptions {
   sources?: AiSources;
   /** Called after each log file, with the number of files to read in all. */
   progress?: (total: number) => void;
+  /** Called when logs are left out because this Node can't read their format. */
+  skipped?: (why: Skipped) => void;
 }
 
-export async function readAiUsage({ year, cutoff, sources = defaultAiSources(), progress }: AiOptions): Promise<AiStats | undefined> {
+export async function readAiUsage({ year, cutoff, sources = defaultAiSources(), progress, skipped }: AiOptions): Promise<AiStats | undefined> {
   // Logs untouched since before last year can't hold anything we count.
   const since = new Date(year - 1, 0, 1).getTime();
-  const claude = sources.claude.flatMap((dir) => [...jsonlFiles(dir, since)]);
-  const codex = sources.codex.flatMap((dir) => [...jsonlFiles(dir, since)]);
-  const fileCount = claude.length + codex.length;
   const usage: Usage[] = [];
   const seen = new Set<string>();
-  for (const file of claude) {
-    await readClaude(file, usage, seen);
-    progress?.(fileCount);
-  }
-  for (const file of codex) {
-    await readCodex(file, usage);
-    progress?.(fileCount);
+  const skip = (why: Skipped): void => skipped?.(why);
+  const files = (dirs: string[] | undefined, find: (dir: string) => Iterable<string>): string[] => (dirs ?? []).flatMap((dir) => [...find(dir)]);
+  // Each tool: its log files, and how to read one.
+  const tools: [files: string[], read: (file: string) => Promise<void>][] = [
+    [files(sources.claude, (dir) => jsonlFiles(dir, since)), (file) => readClaude(file, usage, seen)],
+    [files(sources.codex, (dir) => jsonlFiles(dir, since)), (file) => readCodex(file, usage)],
+    [files(sources.dsh, (dir) => dshLogs(dir, since)), (file) => readDsh(file, usage, seen, skip)],
+    [files(sources.antigravity, (dir) => antigravityDbs(dir, since)), (file) => readAntigravity(file, usage, seen, skip)],
+    [files(sources.gemini, (dir) => geminiChats(dir, since)), (file) => readGemini(file, usage, seen)],
+    [files(sources.workbuddy, (dir) => workbuddyLogs(dir, since)), (file) => readWorkbuddy(file, usage, seen)],
+  ];
+  const fileCount = tools.reduce((n, [list]) => n + list.length, 0);
+  for (const [list, read] of tools) {
+    for (const file of list) {
+      await read(file);
+      progress?.(fileCount);
+    }
   }
 
   const current = usage.filter((u) => u.date.startsWith(`${year}-`));
@@ -227,48 +257,6 @@ function* jsonlFiles(dir: string, since: number, depth = 0): Generator<string> {
   }
 }
 
-/**
- * A log's lines, streamed: heavy users' session logs can run to hundreds of MB, past
- * the largest string Node can hold, so reading a file whole would silently drop it.
- */
-async function* lines(file: string): AsyncGenerator<string> {
-  const stream = createReadStream(file, { encoding: 'utf8' });
-  const reader = createInterface({ input: stream, crlfDelay: Infinity });
-  try {
-    for await (const line of reader) yield line;
-  } catch {
-    // Vanished or unreadable mid-way: keep what was read.
-  } finally {
-    reader.close();
-    stream.destroy();
-  }
-}
-
-function parse(line: string): any {
-  try {
-    return JSON.parse(line);
-  } catch {
-    return undefined;
-  }
-}
-
 function total(u: Usage): number {
   return u.input + u.output + u.cacheRead + u.cacheWrite;
-}
-
-function num(v: unknown): number {
-  return typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0;
-}
-
-/** Drops date suffixes such as -20250514; skips placeholder models. */
-function modelName(model: unknown): string {
-  if (typeof model !== 'string' || !model || model.startsWith('<')) return 'unknown';
-  return model.replace(/-\d{8}$/, '');
-}
-
-/** The calendar date on this machine's clock, matching what the user lived through. */
-function localDate(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '0000-00-00';
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }

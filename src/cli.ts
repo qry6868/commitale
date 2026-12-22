@@ -5,6 +5,7 @@ import { homedir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { aiStyle, hasAiSources, readAiUsage } from './ai.ts';
+import type { Skipped } from './ai/common.ts';
 import { gitConfig, hasGit, readCommits, repoRoot } from './git.ts';
 import { detectLang, strings, type Lang, type Strings } from './i18n.ts';
 import { renderCard } from './render/card.ts';
@@ -40,8 +41,9 @@ const HELP = `
         --anonymize        Hide repo names and commit messages
         --json             Print the stats as JSON and write nothing
         --no-open          Don't open the report in a browser
-        --no-ai            Skip the AI usage page (Claude Code and Codex token
-                           counts; prompts and code are never read)
+        --no-ai            Skip the AI usage page (token counts from Claude Code,
+                           Codex, DeepSeek Harness, Antigravity, Gemini CLI and
+                           WorkBuddy; prompts and code are never read)
     -h, --help             Show this help
     -v, --version          Show the version
 
@@ -183,7 +185,9 @@ async function main(): Promise<number> {
 
   if (!values['no-ai'] && hasAiSources()) {
     let line: ReturnType<typeof progressLine> | undefined;
+    const skipped = new Set<Skipped>();
     wrapped.ai = await readAiUsage({
+      skipped: (why) => skipped.add(why),
       year,
       cutoff: partial ? cutoff : undefined,
       progress: (total) => {
@@ -192,6 +196,7 @@ async function main(): Promise<number> {
       },
     });
     line?.end();
+    for (const why of skipped) console.error(t.aiSkipped[why]);
     if (wrapped.ai) wrapped.ai.style = aiStyle(wrapped);
   }
 

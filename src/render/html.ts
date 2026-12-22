@@ -339,7 +339,7 @@ ${id && style ? `<div class="ai-style" ${reveal(3)}><span class="ai-emoji">${aiA
     : '';
   const breakdown = `<div class="kicker" ${reveal(0)}>${esc(t.aiBreakdownTitle)}</div>
 <div class="ai-grid" ${reveal(1)}>
-  <div><div class="viz-title">${esc(t.aiTools)}</div><div class="rows ai">${rows(a.tools)}</div></div>
+  <div><div class="viz-title">${esc(t.aiTools)}</div><div class="rows ai">${rows(a.tools.slice(0, 5))}</div></div>
   ${models}
 </div>
 <p class="sub" ${reveal(2)}>${esc(t.aiBusiest(t.date(a.busiestDay.date), t.tokens(a.busiestDay.tokens)))} ${esc(t.aiPerCommit(t.tokens(Math.round(a.tokens / w.commits))))}</p>
@@ -490,7 +490,7 @@ h2{font-family:var(--display);font-size:clamp(26px,4.6vw,44px);letter-spacing:-.
 .row em{font-style:normal;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
 .ai-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px 32px;margin:24px 0 4px}
 .ai-grid .label{margin-bottom:10px}
-.rows.ai .row{grid-template-columns:minmax(80px,auto) 1fr auto;font-size:15px}
+.rows.ai .row{grid-template-columns:140px 1fr 64px;font-size:15px}.rows.ai .row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .note{margin-top:20px;color:var(--muted);font-size:13px;opacity:.8;line-height:1.5}
 .ai-style{padding:28px 30px;border-radius:28px;background:var(--glass);border:1px solid var(--line)}
 .ai-style .label{margin:0}
@@ -611,7 +611,7 @@ code{display:inline-block;margin-top:8px;padding:8px 12px;border-radius:10px;bac
 .in .reveal{opacity:1;transform:none}
 @media (max-width:560px){.rows.wide .row{grid-template-columns:96px 1fr 44px;font-size:16px}.repos li{grid-template-columns:32px 1fr}.meta{grid-column:2;text-align:left}
   .moments{grid-template-columns:minmax(0,1fr)}.stats{gap:12px 24px;margin-top:18px}.summary-actions .buttons{margin:4px 0 12px}.summary-actions .footer{display:none}.chip{padding:4px 11px}.chips{gap:8px 10px;margin-bottom:12px}.row.type{font-size:14px}.types{gap:6px}.stack{margin-bottom:12px}.col{height:150px}.col i{height:calc(var(--v) * 110px)}.col span{font-size:9px}.cols{gap:2px}.viz{padding:18px}.hero-year{font-size:44vw;bottom:-1vh}.moment{padding:14px 16px}.moment .icon{top:12px;right:12px;width:28px;height:28px}.moments{gap:10px}.when{font-size:19px;margin:4px 0 6px}blockquote{margin-bottom:6px;-webkit-line-clamp:2}.months{font-size:10px}.months span:nth-child(even){visibility:hidden}
-  .quirks{gap:10px}.quirk{padding:16px;border-radius:18px}.quirk .icon{top:12px;right:12px;width:32px;height:32px}.quirk-big{font-size:36px}.quirk-big.long{font-size:19px;padding-right:20px;white-space:nowrap}.quirk p{font-size:14px;margin-top:8px}}
+  .repos{gap:10px}.quirks{gap:10px}.quirk{padding:16px;border-radius:18px}.quirk .icon{top:12px;right:12px;width:32px;height:32px}.quirk-big{font-size:36px}.quirk-big.long{font-size:19px;padding-right:20px;white-space:nowrap}.quirk p{font-size:14px;margin-top:8px}}
 /* Small phones (iPhone SE and the like): every page should fit one screen, no scrolling inside a story. */
 @media (max-width:560px) and (max-height:760px){.slide{padding:48px 16px 24px}.kicker{margin-bottom:10px}h2{margin:2px 0 12px}.split{gap:16px}
   .hours{height:100px}.ticks{margin:6px 0 10px}.rows{gap:6px}.viz .label{margin-top:8px}

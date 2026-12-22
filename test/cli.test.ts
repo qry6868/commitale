@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { canWriteSqlite, canWriteZstd } from '../scripts/ai-fixtures.ts';
 import { createDemoAi, createDemoRepos, DEMO_AUTHOR } from '../scripts/demo.ts';
 
 const CLI = fileURLToPath(new URL('../src/cli.ts', import.meta.url));
@@ -16,6 +17,9 @@ before(() => {
   createDemoRepos(join(dir, 'older'), 2024);
 });
 after(() => rmSync(dir, { recursive: true, force: true }));
+
+/** Every tool's folder, pointed at one that isn't there. */
+const NO_AI_LOGS = Object.fromEntries(['CLAUDE_CONFIG_DIR', 'CODEX_HOME', 'DSH_HOME', 'ANTIGRAVITY_DATA_DIR', 'GEMINI_DATA_DIR', 'WORKBUDDY_HOME'].map((name) => [name, join(tmpdir(), 'commitale-no-ai-logs')]));
 
 function run(...args: string[]) {
   return runIn(process.cwd(), ...args);
@@ -30,7 +34,7 @@ function runWith(env: Record<string, string>, cwd: string, ...args: string[]) {
   return spawnSync(process.execPath, [CLI, ...args], {
     cwd,
     encoding: 'utf8',
-    env: { ...process.env, CI: '1', CLAUDE_CONFIG_DIR: join(dir, 'no-claude'), CODEX_HOME: join(dir, 'no-codex'), ...env },
+    env: { ...process.env, CI: '1', ...NO_AI_LOGS, ...env },
   });
 }
 
@@ -110,13 +114,16 @@ test('compares with last year when there were commits then', () => {
   assert.ok(w.previous.longestStreak >= 30);
 });
 
-test('reads AI usage when Claude Code or Codex logs exist, and --no-ai skips it', () => {
+test('reads AI usage when AI coding tools have left logs, and --no-ai skips it', () => {
   const env = createDemoAi(join(dir, 'ai'), 2025);
   const result = runWith(env, process.cwd(), join(dir, 'repos'), '--year', '2025', '--author', DEMO_AUTHOR.email, '--json');
   assert.equal(result.status, 0, result.stderr);
   const w = JSON.parse(result.stdout);
   assert.ok(w.ai.tokens > 0);
-  assert.deepEqual(w.ai.tools.map((x: { name: string }) => x.name).sort(), ['Claude Code', 'Codex']);
+  // Compressed logs and databases need a newer Node than the oldest one supported.
+  const expected = ['Claude Code', 'Codex', 'Gemini CLI', 'WorkBuddy', ...(canWriteZstd ? ['DeepSeek Harness'] : []), ...(canWriteSqlite ? ['Antigravity'] : [])];
+  assert.deepEqual(w.ai.tools.map((x: { name: string }) => x.name).sort(), expected.sort());
+  assert.equal(w.ai.tools[0].name, 'Claude Code');
   assert.ok(w.ai.sessions > 10);
 
   const skipped = JSON.parse(runWith(env, process.cwd(), join(dir, 'repos'), '--year', '2025', '--author', DEMO_AUTHOR.email, '--json', '--no-ai').stdout);

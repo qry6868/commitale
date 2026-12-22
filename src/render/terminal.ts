@@ -31,7 +31,9 @@ export function renderTerminal(w: Wrapped, t: Strings, files?: { html: string; s
   line(`${bold(fmt(w.commits))} ${t.commitsLabel(w.commits)}  ${dim('·')}  ${t.commitsSub(w.repos, w.activeDays)}${vs}`);
   line(`${plus(`+${fmt(w.added)}`)}  ${minus(`−${fmt(w.deleted)}`)}`);
   if (w.ai) {
-    const tools = w.ai.tools.map((x) => `${x.name} ${pct(x.tokens / w.ai!.tokens)}%`).join(', ');
+    const share = (tokens: number): string => `${pct(tokens / w.ai!.tokens)}%`;
+    const rest = w.ai.tools.slice(3).reduce((sum, x) => sum + x.tokens, 0);
+    const tools = [...w.ai.tools.slice(0, 3).map((x) => `${x.name} ${share(x.tokens)}`), ...(rest > 0 ? [`${t.types.other} ${share(rest)}`] : [])].join(', ');
     const id = aiStyle(w);
     const style = id ? `  ${t.aiStyles[id].emoji} ${bold(t.aiStyles[id].name)}` : '';
     line(`${accent('◆')} ${t.terminalAi}  ${bold(t.tokens(w.ai.tokens))} ${t.tokensLabel}${style}  ${dim(`${t.aiSub(w.ai.sessions, w.ai.activeDays)} · ${tools}`)}`);

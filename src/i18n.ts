@@ -1,4 +1,5 @@
 import { compact, fmt, pct } from './format.ts';
+import type { Skipped } from './ai/common.ts';
 import type { AiStyleId } from './ai.ts';
 import type { CommitType, FunFact, Holiday, PersonaId, Wrapped } from './stats.ts';
 
@@ -83,6 +84,8 @@ export interface Strings {
   aiNote: string;
   cardTokens: string;
   readingAi: string;
+  /** Logs left out because this Node.js can't read their format. */
+  aiSkipped: Record<Skipped, string>;
   terminalAi: string;
   aiStyleIntro: string;
   aiBreakdownTitle: string;
@@ -251,7 +254,11 @@ const en: Strings = {
   aiPerCommit: (tokens) => `That's about ${tokens} tokens per commit.`,
   aiNote: 'Includes cached tokens. Read on your machine from usage counts only, never your prompts or code.',
   cardTokens: 'AI coding tokens',
-  readingAi: 'Reading AI usage counts from Claude Code and Codex logs…',
+  readingAi: 'Reading usage counts from your AI coding tools’ logs…',
+  aiSkipped: {
+    zstd: 'DeepSeek Harness logs are compressed, and reading them needs Node.js 22.15 or newer. They were left out of your AI numbers.',
+    sqlite: 'Antigravity keeps its usage in databases, and reading them needs Node.js 22.5 or newer. They were left out of your AI numbers.',
+  },
   terminalAi: 'AI usage',
   aiStyleIntro: 'Your AI style',
   aiBreakdownTitle: 'Where the tokens went',
@@ -462,7 +469,11 @@ const zh: Strings = {
   aiPerCommit: (tokens) => `平均每次提交消耗约 ${tokens} token。`,
   aiNote: '包含缓存 token。只在你的电脑上读取用量数字，不读取你的提示词和代码。',
   cardTokens: 'AI Coding token',
-  readingAi: '正在读取 Claude Code 和 Codex 记录中的用量数字……',
+  readingAi: '正在读取 AI 编程工具记录中的用量数字……',
+  aiSkipped: {
+    zstd: 'DeepSeek Harness 的记录是压缩过的，需要 Node.js 22.15 或更新的版本才能读取，这次没有计入 AI 用量。',
+    sqlite: 'Antigravity 的用量存在数据库里，需要 Node.js 22.5 或更新的版本才能读取，这次没有计入 AI 用量。',
+  },
   terminalAi: 'AI 用量',
   aiStyleIntro: '你的 AI 搭档类型',
   aiBreakdownTitle: 'token 都花在了哪里',

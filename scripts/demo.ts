@@ -14,6 +14,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { PersonaId } from '../src/stats.ts';
+import { canWriteSqlite, canWriteZstd, dsh, geminiReply, workbuddyRequest, writeAntigravityDb, writeDshLog, writeGeminiChat, writeWorkbuddyLog, type Tokens } from './ai-fixtures.ts';
 
 export const DEMO_AUTHOR = { name: 'Alex Chen', email: 'alex@example.dev' };
 const TEAMMATE = { name: 'Sam Rivera', email: 'sam@example.dev' };
@@ -137,9 +138,10 @@ export function createDemoRepos(dir: string, year: number, until = new Date(Date
 }
 
 /**
- * Fake Claude Code and Codex logs for `year` and the year before (lighter, so the demo
- * shows growth), in the shapes those tools write. Returns the environment variables
- * that point Commitale at them.
+ * Fake logs for `year` and the year before (lighter, so the demo shows growth), in the
+ * shapes the tools write: mostly Claude Code, with some Codex, DeepSeek Harness,
+ * Antigravity, WorkBuddy and Gemini CLI. Returns the environment variables that point
+ * Commitale at them, one for every tool, so a demo never reads your own logs.
  */
 export function createDemoAi(dir: string, year: number, until = new Date(Date.UTC(year, 11, 31))): Record<string, string> {
   rmSync(dir, { recursive: true, force: true });
@@ -192,7 +194,40 @@ export function createDemoAi(dir: string, year: number, until = new Date(Date.UT
       }
     }
   }
-  return { CLAUDE_CONFIG_DIR: join(dir, 'claude'), CODEX_HOME: join(dir, 'codex') };
+  // The other tools, on their own dice so the numbers above stay as they were.
+  for (const y of [year - 1, year]) {
+    const rand = mulberry32(y * 13);
+    const scale = y === year ? 1 : 0.6;
+    const end = y === year ? Math.min(until.getTime(), Date.UTC(y, 11, 31)) : Date.UTC(y, 11, 31);
+    const tokens = (): Tokens => ({ input: 500 + Math.floor(rand() * 4000), output: 200 + Math.floor(rand() * 2500), cacheRead: 20000 + Math.floor(rand() * 120000) });
+    for (let day = new Date(Date.UTC(y, 0, 1)); day.getTime() <= end; day.setUTCDate(day.getUTCDate() + 1)) {
+      const date = day.toISOString().slice(0, 10);
+      const at = (n: number): number => day.getTime() + (13 + (n % 9)) * 3_600_000 + n * 61_000;
+      const calls = (max: number): number[] => Array.from({ length: 3 + Math.floor(rand() * max * scale) }, (_, n) => n);
+      if (canWriteZstd && rand() < 0.3 * scale) {
+        writeDshLog(join(dir, 'dsh', 'sessions'), 'demo', `session-${date}`, [
+          [dsh.header(`session-${date}`), dsh.request(0, 'deepseek-v4-pro'), ...calls(30).map((n) => dsh.message(n + 1, at(n), `dsh-${date}-${n}`, tokens(), rand() < 0.75 ? 'deepseek-v4-pro' : 'deepseek-flash'))],
+        ]);
+      }
+      if (canWriteSqlite && rand() < 0.12 * scale) {
+        writeAntigravityDb(join(dir, 'antigravity', 'conversations', `${date}.db`), calls(14).map((n) => ({ ...tokens(), id: `agy-${date}-${n}`, at: at(n), model: 'Gemini 4 Neon (High)' })));
+      }
+      if (rand() < 0.1 * scale) {
+        writeWorkbuddyLog(join(dir, 'workbuddy', 'projects'), 'demo', date, calls(12).map((n) => workbuddyRequest(`wb-${date}-${n}`, at(n), tokens())));
+      }
+      if (rand() < 0.07 * scale) {
+        writeGeminiChat(join(dir, 'gemini', 'tmp'), 'demo', date, `${date}T13:00:00.000Z`, calls(10).map((n) => geminiReply(`g-${date}-${n}`, new Date(at(n)).toISOString(), tokens())));
+      }
+    }
+  }
+  return {
+    CLAUDE_CONFIG_DIR: join(dir, 'claude'),
+    CODEX_HOME: join(dir, 'codex'),
+    DSH_HOME: join(dir, 'dsh'),
+    ANTIGRAVITY_DATA_DIR: join(dir, 'antigravity'),
+    GEMINI_DATA_DIR: join(dir, 'gemini', 'tmp'),
+    WORKBUDDY_HOME: join(dir, 'workbuddy'),
+  };
 }
 
 function data(text: string): string {

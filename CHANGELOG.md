@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
+
+**[See it live](https://qry6868.github.io/commitale/)**, or browse [every personality and its look](https://qry6868.github.io/commitale/personalities.html).
+
+- **Four more AI coding tools count toward your AI year**: DeepSeek Harness, Antigravity (app, IDE and CLI), Gemini CLI and WorkBuddy, beside Claude Code and Codex. As before, only usage counts, timestamps and model names are read. Compressed DeepSeek Harness logs need Node.js 22.15 or newer and Antigravity's databases need 22.5; on an older Node.js they are left out and Commitale says so. Antigravity's databases are read from a temporary copy, so nothing is written beside them.
 
 - New page, **Things you might not have noticed**: the quirks of your year, such as commits after 6 PM on a Friday, fixes in a row, reverts, your longest session and commits on holidays. Only the ones that stand out are shown.
 - **Every personality and AI style has its own badge** instead of an emoji, in a flat, print-poster style: a character built from simple shapes, peeking over **your own number** (your latest commit, your streak, your fixes…), so no two people's badges are the same. On the report they move (the owl blinks and follows your pointer, the clock runs, the robot in headphones nods along); on the posters and stats cards they stand still, and they look the same on every system.

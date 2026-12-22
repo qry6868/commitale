@@ -13,7 +13,7 @@
 
 [English](../README.md) · 简体中文
 
-<a href="https://qry6868.github.io/commitale/zh.html"><img src="../assets/demo-poster.svg" alt="Commitale 海报卡片，我的 2026 Coding 年度报告：Coding 时，我是夜猫子（38% 的提交在晚上 10 点到凌晨 5 点之间），AI 搭档类型是结对搭档，656 次提交、6.9 亿 AI token、最长连续 41 天，画成丝网印刷风格。" width="760"></a>
+<a href="https://qry6868.github.io/commitale/zh.html"><img src="../assets/demo-poster.svg" alt="Commitale 海报卡片，我的 2026 Coding 年度报告：Coding 时，我是夜猫子（38% 的提交在晚上 10 点到凌晨 5 点之间），AI 搭档类型是结对搭档，762 次提交、10.3 亿 AI token、最长连续 41 天，画成丝网印刷风格。" width="760"></a>
 
 **[▶ 在线看示例报告](https://qry6868.github.io/commitale/zh.html)**：用示例数据生成的完整报告，无需安装。也可以看看[全部编程人格和 AI 搭档类型](https://qry6868.github.io/commitale/zh-personalities.html)，以及怎样才能拿到。
 
@@ -47,7 +47,7 @@
 - **语言和仓库**：你的时间到底花在了哪里。
 - **提交信息词云**：你最常用的词，以及有多少次提交是在修 bug。
 - **你可能没注意到的**：这一年的“梗”：周五下班后的提交、连续 fix、回滚、最长的一次连续 Coding、节假日里的提交。
-- **你的 AI 编程年**：今年在 Claude Code 和 Codex 上消耗了多少 token、多少个会话和天数、最常用的模型、用 AI 最多的一天，以及你的 [AI 搭档类型](#ai-搭档类型)。
+- **你的 AI 编程年**：今年在[六种 AI 编程工具](#隐私优先)（Claude Code、Codex、DeepSeek Harness、Antigravity、Gemini CLI 和 WorkBuddy）上消耗了多少 token、多少个会话和天数、最常用的模型、用 AI 最多的一天，以及你的 [AI 搭档类型](#ai-搭档类型)。
 - **编程人格**：夜猫子、周末战士、马拉松选手、捉虫猎人……见[全部人格](#编程人格)。每种人格的报告和海报都有自己的视觉风格：几何构成、波普漫画、油画笔触、极简或丝网印刷。
 - **背景音乐**：一段在浏览器里实时合成的 lo-fi 循环音乐（没有音频文件），第一次点击时开始播放，右上角的按钮可以关掉。
 - **两种风格、三种尺寸的分享卡片**：醒目的海报风或信息完整的数据风；横版适合 X、LinkedIn 和 GitHub 个人主页，方形和竖版适合朋友圈、小红书和 Instagram。海报会用你的编程人格的视觉风格，支持下载 PNG 和 SVG。
@@ -59,7 +59,7 @@
 
   653 次提交  ·  分布在 5 个仓库，共 164 天  比去年同期多 6%
   +21,851  −12,760
-  ◆ AI 用量  6.7 亿 token  🤝 结对搭档  共 498 个会话，277 天在和 AI 结对编程 · Claude Code 97%, Codex 3%
+  ◆ AI 用量  10.3 亿 token  🤝 结对搭档  共 799 个会话，353 天在和 AI 结对编程 · Claude Code 75%, DeepSeek Harness 16%, Antigravity 3%, 其他 6%
 
   最长连续提交     41 天 3月1日 → 4月10日
   最忙的一天       3月2日 · 36 次提交
@@ -73,7 +73,20 @@
 
 Commitale 只通过 `git log` 读取本地仓库，然后在当前目录生成两个文件：一份 HTML 报告和一张 SVG 卡片。它**不发送任何网络请求**：没有统计上报，不需要 API Token，不上传任何东西。报告离线也能打开。
 
-AI 编程年这一页会读取 Claude Code（`~/.claude/projects`）和 Codex（`~/.codex/sessions`）在你电脑上保存的记录，但**只读取用量数字、时间和模型名**，绝不读取你的提示词、AI 的回复和代码。不想要这一页？加上 `--no-ai`。
+AI 编程年这一页会读取 AI 编程工具在你电脑上保存的记录，但**只读取用量数字、时间和模型名**，绝不读取你的提示词、AI 的回复和代码。不想要这一页？加上 `--no-ai`。
+
+| 工具 | 读取位置 | 说明 |
+| --- | --- | --- |
+| Claude Code | `~/.claude/projects` | |
+| Codex | `~/.codex/sessions` | |
+| DeepSeek Harness | `~/.dsh/sessions` | 压缩的记录需要 Node.js 22.15 或更新的版本。 |
+| Antigravity（应用、IDE 和 CLI） | `~/.gemini/antigravity*/conversations` | 需要 Node.js 22.5 或更新的版本。每个数据库都是复制一份到临时目录再读取，不会在你的数据旁边写入任何文件。 |
+| Gemini CLI | `~/.gemini/tmp` | |
+| WorkBuddy | `~/.workbuddy/projects` | |
+
+Node.js 版本较旧时，读不了的工具会被跳过，Commitale 会明确提示。如果某个工具的数据不在默认位置，可以用它自己的环境变量指定：`CLAUDE_CONFIG_DIR`、`CODEX_HOME`、`DSH_HOME`、`ANTIGRAVITY_DATA_DIR` 或 `GEMINI_DATA_DIR`。
+
+DeepSeek Harness、Antigravity、Gemini CLI 和 WorkBuddy 是新支持的，这些文件的格式官方没有公开文档，如果数字看起来不对，欢迎[提 issue](https://github.com/qry6868/commitale/issues)。有些工具目前无法统计：据我们了解，Trae 的本地数据库是加密的，豆包工作在本地没有可靠的 token 记录。
 
 分享卡片里不会出现仓库名和提交信息，只有留在你电脑上的报告里才有。如果要把报告本身给别人看（比如和工作相关），加上 `--anonymize`，报告里也会隐藏它们。
 
@@ -112,7 +125,7 @@ npx commitale ~/code -a me@work.com -a me@home.dev -a 1234+me@users.noreply.gith
 
 ### 把卡片放到 GitHub 个人主页
 
-<img src="../assets/demo-card.svg" alt="Commitale 分享卡片：656 次提交、新增 2.2 万行代码、6.9 亿 AI token、最长连续 41 天，附提交热力图和常用语言。编程人格：夜猫子；AI 搭档类型：结对搭档。" width="600">
+<img src="../assets/demo-card.svg" alt="Commitale 分享卡片：762 次提交、新增 2.6 万行代码、10.3 亿 AI token、最长连续 41 天，附提交热力图和常用语言。编程人格：夜猫子；AI 搭档类型：结对搭档。" width="600">
 
 把生成的 `commitale-2026.svg` 提交到你的个人主页仓库（`<用户名>/<用户名>`），然后在 README 中加入：
 
@@ -165,7 +178,7 @@ npx commitale ~/code -a me@work.com -a me@home.dev -a 1234+me@users.noreply.gith
 - **时间**：使用提交时所在的时区，出差时凌晨 2 点的提交依然算凌晨 2 点。
 - **代码行数**：排除 lock 文件、构建产物、vendor 代码、压缩文件和 source map。
 - **语言**：按文件扩展名识别，颜色与 GitHub Linguist 一致。
-- **AI token**：输入、输出、缓存读取和缓存写入加在一起，和工具的计费口径一致。Claude Code 重复记录的同一条回复只算一次。
+- **AI token**：输入、输出、缓存读取和缓存写入加在一起，和工具的计费口径一致。同一条回复被工具重复记录时只算一次，同一个对话保存在两个位置时也只算一次。
 
 ## 参与贡献
 

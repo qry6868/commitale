@@ -13,7 +13,7 @@ One command. Every repo on your machine. Nothing leaves your computer.
 
 English · [简体中文](docs/README.zh-CN.md)
 
-<a href="https://qry6868.github.io/commitale/"><img src="assets/demo-poster.svg" alt="A Commitale poster card, My 2026 coding recap: when coding, I'm The Night Owl (38% of my commits landed between 10 PM and 5 AM), AI style The Pair Programmer, 656 commits, 686M AI tokens, a 41-day streak, drawn as a risograph print." width="760"></a>
+<a href="https://qry6868.github.io/commitale/"><img src="assets/demo-poster.svg" alt="A Commitale poster card, My 2026 coding recap: when coding, I'm The Night Owl (38% of my commits landed between 10 PM and 5 AM), AI style The Pair Programmer, 762 commits, 1.03B AI tokens, a 41-day streak, drawn as a risograph print." width="760"></a>
 
 **[▶ See a live demo](https://qry6868.github.io/commitale/)**: a full report on sample data, nothing to install. Or browse [every personality and AI style](https://qry6868.github.io/commitale/personalities.html) and what earns each one.
 
@@ -47,7 +47,7 @@ The report (`commitale-2026.html`) and card (`commitale-2026.svg`) are saved in 
 - **Languages and repos.** Where your time actually went.
 - **Your words.** The words you reach for most in commit messages, and how many commits were fixes.
 - **Things you might not have noticed.** The quirks of your year: commits after 6 PM on a Friday, fixes in a row, reverts, your longest session, commits on holidays.
-- **Your AI year.** The tokens you spent with Claude Code and Codex, how many sessions and days, your top models, your biggest AI day, and your [AI style](#ai-styles).
+- **Your AI year.** The tokens you spent across [six AI coding tools](#private-by-design) (Claude Code, Codex, DeepSeek Harness, Antigravity, Gemini CLI and WorkBuddy), how many sessions and days, your top models, your biggest AI day, and your [AI style](#ai-styles).
 - **Your coding personality.** Night Owl, Weekend Warrior, Marathoner, Bug Hunter… see [all of them](#personalities). Each one's report and poster are drawn in its own look: flat print, pop comic, oil paint, minimal or riso print.
 - **A soundtrack.** A mellow lo-fi loop, synthesised live in your browser (no audio files), starts on your first tap. The button in the corner turns it off.
 - **Share cards in two styles and three sizes.** A bold poster or a stats card; wide for X, LinkedIn and your GitHub profile, square and vertical for Instagram, WeChat Moments and Xiaohongshu. The poster takes your personality's look. Download as PNG or SVG.
@@ -59,7 +59,7 @@ It runs in your terminal too:
 
   762 commits  ·  across 5 repos, on 193 different days  +1% vs the same time last year
   +25,680  −16,104
-  ◆ AI usage  800M tokens  🤝 The Pair Programmer  across 586 sessions, on 327 days · Claude Code 97%, Codex 3%
+  ◆ AI usage  1.03B tokens  🤝 The Pair Programmer  across 799 sessions, on 353 days · Claude Code 75%, DeepSeek Harness 16%, Antigravity 3%, Other 6%
 
   ·▓·░░···▒░░█▓▒█··▒·▒··░█·▒····▒·▒░░··▓░█············
   ▓▒██·▓··██▒░▒▓░█·█░··█▒·▓▒░·█·▒····█▓···▓···········
@@ -86,7 +86,20 @@ It runs in your terminal too:
 
 Commitale reads your local repositories with `git log` and writes two files next to you: an HTML report and an SVG card. It makes **no network requests**: no telemetry, no API tokens, no uploads. The report works offline.
 
-For the AI page, it reads the logs Claude Code (`~/.claude/projects`) and Codex (`~/.codex/sessions`) keep on your machine, and takes **only usage counts, timestamps and model names** from them: never your prompts, replies or code. Don't want it? Add `--no-ai`.
+For the AI page, it reads the logs your AI coding tools keep on your machine, and takes **only usage counts, timestamps and model names** from them: never your prompts, replies or code. Don't want it? Add `--no-ai`.
+
+| Tool | Where it looks | Notes |
+| --- | --- | --- |
+| Claude Code | `~/.claude/projects` | |
+| Codex | `~/.codex/sessions` | |
+| DeepSeek Harness | `~/.dsh/sessions` | Compressed logs need Node.js 22.15 or newer. |
+| Antigravity (app, IDE and CLI) | `~/.gemini/antigravity*/conversations` | Needs Node.js 22.5 or newer. Each database is read from a temporary copy, so nothing is written beside your data. |
+| Gemini CLI | `~/.gemini/tmp` | |
+| WorkBuddy | `~/.workbuddy/projects` | |
+
+On an older Node.js, the tools it can't read are left out and Commitale says so. If a tool keeps its data somewhere else, its own variable moves it: `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `DSH_HOME`, `ANTIGRAVITY_DATA_DIR` or `GEMINI_DATA_DIR`.
+
+Support for DeepSeek Harness, Antigravity, Gemini CLI and WorkBuddy is new, and their makers don't document these files, so if a number looks off, please [open an issue](https://github.com/qry6868/commitale/issues). Some tools can't be counted: as far as we can tell, Trae encrypts its local database and Doubao Work keeps no reliable token counts on disk.
 
 The share cards never show repo names or commit messages; only the report you keep does. Showing the report itself to someone, say about work? `--anonymize` hides them there too.
 
@@ -125,7 +138,7 @@ If nothing matches, Commitale lists the authors it found so you can pick yours.
 
 ### Put the card on your GitHub profile
 
-<img src="assets/demo-card.svg" alt="A Commitale share card: 656 commits, 22k lines added, 686M AI tokens, a 41-day streak, a commit heatmap and top languages. Personality: The Night Owl. AI style: The Pair Programmer." width="600">
+<img src="assets/demo-card.svg" alt="A Commitale share card: 762 commits, 26k lines added, 1.03B AI tokens, a 41-day streak, a commit heatmap and top languages. Personality: The Night Owl. AI style: The Pair Programmer." width="600">
 
 Commit the generated `commitale-2026.svg` to your profile repository (`<username>/<username>`) and add:
 
@@ -178,7 +191,7 @@ Nearly everyone codes with AI now, so the question is how much. Your AI style co
 - **Times** use the timezone you committed in, so a 2 AM commit while traveling is still a 2 AM commit.
 - **Lines** skip lock files, build output, vendored code, minified files and source maps.
 - **Languages** are detected by file extension, with GitHub Linguist colors.
-- **AI tokens** add up input, output and cache reads and writes, the way the tools bill them. A reply that Claude Code logs more than once is counted once.
+- **AI tokens** add up input, output and cache reads and writes, the way the tools bill them. A reply that a tool logs more than once is counted once, and so is a conversation kept in two places.
 
 ## Contributing
 
