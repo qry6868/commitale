@@ -1,6 +1,6 @@
 {
   "name": "commitale",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Your year in code and with AI, told as a story. A Spotify Wrapped-style report for your git history and your AI tools. 100% local, zero dependencies.",
   "type": "module",
   "bin": {

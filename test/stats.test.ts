@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { calendar, compact, heatLevels, onDark } from '../src/format.ts';
 import { isGenerated, languageOf } from '../src/languages.ts';
 import { strings } from '../src/i18n.ts';
-import { computeStats, funFacts, streak, type FunFact, MIN_COMMITS } from '../src/stats.ts';
+import { computeStats, EARLY_SHARE, funFacts, MARATHON_DAYS, POLYGLOT_LANGUAGES, streak, type FunFact, MIN_COMMITS } from '../src/stats.ts';
 import type { Commit, FileChange } from '../src/types.ts';
 
 let seq = 0;
@@ -83,6 +83,30 @@ test('a handful of commits earns no share-based personality', () => {
   assert.deepEqual(computeStats(few, { year: 2026, name: 'Ada' }).personas, ['builder']);
   const enough = Array.from({ length: MIN_COMMITS }, () => commit('2026-05-02', 23, 'x'));
   assert.deepEqual(computeStats(enough, { year: 2026, name: 'Ada' }).personas, ['nightOwl', 'weekendWarrior']);
+});
+
+test('the rarer personalities sit exactly on their thresholds', () => {
+  const day = (n: number) => `2026-03-${String(n).padStart(2, '0')}`;
+  const run = (days: number) => Array.from({ length: days }, (_, i) => commit(day(1 + i), 14, 'feat: x'));
+  // Two weeks without a gap, on weekends too.
+  assert.equal(MARATHON_DAYS, 14);
+  assert.ok(computeStats(run(MARATHON_DAYS), { year: 2026, name: 'Ada' }).personas.includes('marathoner'));
+  assert.ok(!computeStats(run(MARATHON_DAYS - 1), { year: 2026, name: 'Ada' }).personas.includes('marathoner'));
+
+  // One commit in five before 9 AM, on days far enough apart that no streak forms.
+  const spread = (count: number, hour: number, from = 0) => Array.from({ length: count }, (_, i) => commit(`2026-${String(1 + ((from + i) % 12)).padStart(2, '0')}-${String(1 + Math.floor((from + i) / 12) * 3).padStart(2, '0')}`, hour, 'feat: x'));
+  assert.equal(EARLY_SHARE, 0.2);
+  assert.ok(computeStats([...spread(8, 7), ...spread(32, 14, 8)], { year: 2026, name: 'Ada' }).personas.includes('earlyBird'));
+  assert.ok(!computeStats([...spread(7, 7), ...spread(33, 14, 7)], { year: 2026, name: 'Ada' }).personas.includes('earlyBird'));
+
+  // Four languages, each a quarter of the lines.
+  const inLanguages = (exts: string[]) => spread(24, 14).map((c, i) => ({ ...c, files: [{ path: `src/a.${exts[i % exts.length]}`, added: 10, deleted: 0 }] }));
+  assert.equal(POLYGLOT_LANGUAGES, 4);
+  assert.ok(computeStats(inLanguages(['ts', 'py', 'go', 'rs']), { year: 2026, name: 'Ada' }).personas.includes('polyglot'));
+  assert.ok(!computeStats(inLanguages(['ts', 'py', 'go']), { year: 2026, name: 'Ada' }).personas.includes('polyglot'));
+  // A README and a workflow file are not two more languages.
+  assert.ok(!computeStats(inLanguages(['ts', 'css', 'md', 'yml', 'toml']), { year: 2026, name: 'Ada' }).personas.includes('polyglot'));
+  assert.equal(strings('en').personas.polyglot.desc(computeStats(inLanguages(['ts', 'py', 'go', 'rs', 'md']), { year: 2026, name: 'Ada' })), "4 languages in serious rotation. You don't pick sides.");
 });
 
 test('anonymize hides repo names and commit messages', () => {

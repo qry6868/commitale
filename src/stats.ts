@@ -1,5 +1,5 @@
 import { basename } from 'node:path';
-import { isGenerated, languageOf } from './languages.ts';
+import { isCode, isGenerated, languageOf } from './languages.ts';
 import type { AiStats } from './ai.ts';
 import type { Commit } from './types.ts';
 
@@ -110,6 +110,22 @@ const FIX_RE = /\b(fix(e[sd])?|bug(fix)?|hotfix|patch(e[sd])?)\b|修复|修正|�
 
 /** Fewer commits than this in the year, and the share-based personalities aren't given. */
 export const MIN_COMMITS = 20;
+/**
+ * What it takes to earn the three rarest personalities. They were set by trying the rules on
+ * a year of real history from 454 active authors of 17 open-source projects: at 25%, 21 days
+ * and 5 languages, 5.7%, 3.1% and 0.4% of them qualified; these give about 10%, 7% and 2%
+ * (the last measured again on 355 authors, half of them from web projects).
+ */
+export const EARLY_SHARE = 0.2;
+export const MARATHON_DAYS = 14;
+export const POLYGLOT_LANGUAGES = 4;
+
+/**
+ * The languages a year was really written in: each at least 5% of the changed lines.
+ * Markdown and configuration formats don't count, or every project with a README and a
+ * workflow file would be two languages richer.
+ */
+export const languagesInRotation = (w: Pick<Wrapped, 'languages'>): number => w.languages.filter((l) => l.share >= 0.05 && isCode(l.name)).length;
 
 export type Holiday = 'newYear' | 'valentine' | 'aprilFools' | 'halloween' | 'christmasEve' | 'christmas' | 'newYearsEve';
 const HOLIDAYS: Record<string, Holiday> = {
@@ -336,12 +352,12 @@ export function computeStats(input: Commit[], opts: StatsOptions): Wrapped {
   const enough = n >= MIN_COMMITS;
   const personas: PersonaId[] = [];
   if (enough && wrapped.nightShare >= 0.3) personas.push('nightOwl');
-  if (enough && share(hoursIn(5, 9)) >= 0.25) personas.push('earlyBird');
+  if (enough && share(hoursIn(5, 9)) >= EARLY_SHARE) personas.push('earlyBird');
   if (enough && wrapped.weekendShare >= 0.35) personas.push('weekendWarrior');
-  if (longestStreak.days >= 21) personas.push('marathoner');
+  if (longestStreak.days >= MARATHON_DAYS) personas.push('marathoner');
   if (enough && share(fixCommits) >= 0.3) personas.push('bugHunter');
   if (deleted > added && deleted >= 1000) personas.push('cleaner');
-  if (enough && languages.filter((l) => l.share >= 0.05).length >= 5) personas.push('polyglot');
+  if (enough && languagesInRotation(wrapped) >= POLYGLOT_LANGUAGES) personas.push('polyglot');
   if (enough && share(officeCommits) >= 0.7) personas.push('nineToFive');
   if (personas.length === 0) personas.push('builder');
   wrapped.personas = personas;
@@ -401,9 +417,9 @@ export function aiYear(ai: AiStats, opts: { year: number; name: string }): Wrapp
   const enough = ai.hours >= MIN_AI_HOURS;
   const personas: PersonaId[] = [];
   if (enough && wrapped.nightShare >= 0.3) personas.push('nightOwl');
-  if (enough && hoursIn(5, 9) / hours >= 0.25) personas.push('earlyBird');
+  if (enough && hoursIn(5, 9) / hours >= EARLY_SHARE) personas.push('earlyBird');
   if (enough && wrapped.weekendShare >= 0.35) personas.push('weekendWarrior');
-  if (ai.longestStreak.days >= 21) personas.push('marathoner');
+  if (ai.longestStreak.days >= MARATHON_DAYS) personas.push('marathoner');
   if (enough && ai.officeHours / hours >= 0.7) personas.push('nineToFive');
   if (personas.length === 0) personas.push('builder');
   wrapped.personas = personas;

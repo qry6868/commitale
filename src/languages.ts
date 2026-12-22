@@ -25,6 +25,10 @@ const OCaml = lang('OCaml', '#ef7a08');
 const Clojure = lang('Clojure', '#db5855');
 const Glsl = lang('GLSL', '#5686a5');
 
+/** Writing and configuration: shown among your languages, but not what makes a polyglot. */
+const NOT_CODE = new Set(['Markdown', 'MDX', 'YAML', 'TOML']);
+export const isCode = (language: string): boolean => !NOT_CODE.has(language);
+
 const BY_EXT: Record<string, Language> = {
   ts: TypeScript, tsx: TypeScript, mts: TypeScript, cts: TypeScript,
   js: JavaScript, jsx: JavaScript, mjs: JavaScript, cjs: JavaScript,

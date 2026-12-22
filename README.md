@@ -199,12 +199,12 @@ In a [report about AI alone](#dont-write-code), the same rules are applied to th
 | | Personality | You earn it when… |
 | --- | --- | --- |
 | 🦉 | The Night Owl | 30%+ of your commits land between 10 PM and 5 AM |
-| 🌅 | The Early Bird | 25%+ of your commits land between 5 and 9 AM |
+| 🌅 | The Early Bird | 20%+ of your commits land between 5 and 9 AM |
 | ⚔️ | The Weekend Warrior | 35%+ of your commits happen on weekends |
-| 🏃 | The Marathoner | you commit 21+ days in a row |
+| 🏃 | The Marathoner | you commit 14+ days in a row |
 | 🐛 | The Bug Hunter | 30%+ of your commits are fixes |
 | 🧹 | The Cleaner | you delete more code than you add (and at least 1,000 lines) |
-| 🌍 | The Polyglot | 5+ languages each make up 5%+ of your changes |
+| 🌍 | The Polyglot | 4+ programming languages each make up 5%+ of your changes (Markdown, YAML and TOML don't count) |
 | 💼 | The Professional | 70%+ of your commits are on weekdays, 9 to 6 |
 | 🧱 | The Steady Builder | none of the above: you just keep shipping |
 

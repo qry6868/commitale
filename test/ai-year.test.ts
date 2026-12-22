@@ -117,9 +117,12 @@ test('a year with AI alone earns a personality from when the AI was used', async
   const bird = aiYear((await yearOf('bird', days(25, '2026-01-05', 3), 6))!, { year: 2026, name: 'Sam' });
   assert.equal(bird.personas[0], 'earlyBird');
 
-  const runner = aiYear((await yearOf('runner', days(40, '2026-02-01'), 13))!, { year: 2026, name: 'Sam' });
-  assert.equal(runner.longestStreak.days, 40);
+  // Two weeks of AI every day; a day short of it is not enough.
+  const runner = aiYear((await yearOf('runner', days(14, '2026-02-01'), 13))!, { year: 2026, name: 'Sam' });
+  assert.equal(runner.longestStreak.days, 14);
   assert.equal(runner.personas[0], 'marathoner');
+  const jogger = aiYear((await yearOf('jogger', days(13, '2026-02-01'), 13))!, { year: 2026, name: 'Sam' });
+  assert.ok(!jogger.personas.includes('marathoner'));
 
   // Too little to read a habit from: the default.
   const few = aiYear((await yearOf('few', days(5, '2026-01-05'), 1))!, { year: 2026, name: 'Sam' });

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.1
+
+Three personalities were too hard to earn. The rules were tried on a year of real history from 454 active authors of 17 open-source projects, and these three came out far rarer than the rest:
+
+- **The Early Bird** needs 20% of your commits between 5 and 9 AM, down from 25%. About 10% of those authors earn it now, up from 6%.
+- **The Marathoner** needs 14 days in a row, down from 21. About 7% earn it, up from 3%. The same goes for days in a row with AI in a report told from AI usage alone.
+- **The Polyglot** needs 4 programming languages at 5% of your changes each, down from 5. Markdown, YAML and TOML no longer count toward it, so a project with a README and a workflow file isn't two languages richer. About 2% earn it in a single project, up from 0.4%; across all your repositories it will be more.
+
+If your year sits between the old lines and the new ones, your personality or badges may change.
+
 ## 0.5.0
 
 **For everyone who works with AI, not only people who write code.** See a [sample report told from AI usage alone](https://qry6868.github.io/commitale/ai.html).

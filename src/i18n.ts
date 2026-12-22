@@ -3,7 +3,7 @@ import type { Skipped } from './ai/common.ts';
 import { PROJECT_LINK } from './render/qr.ts';
 import type { AiStyleId } from './ai.ts';
 import type { WorkKind } from './ai/work.ts';
-import type { CommitType, FunFact, Holiday, PersonaId, Wrapped } from './stats.ts';
+import { languagesInRotation, type CommitType, type FunFact, type Holiday, type PersonaId, type Wrapped } from './stats.ts';
 
 export type Lang = 'en' | 'zh';
 
@@ -175,7 +175,7 @@ export interface Strings {
   nothingFound: string;
 }
 
-const activeLanguages = (w: Wrapped): number => w.languages.filter((l) => l.share >= 0.05).length;
+const activeLanguages = languagesInRotation;
 const morningShare = (w: Wrapped): number => w.byHour.slice(5, 9).reduce((a, b) => a + b, 0) / w.commits;
 /** The figures on badges: 14:00, 2,148, 1.2M. */
 const clock = (h: number): string => `${String(h).padStart(2, '0')}:00`;
