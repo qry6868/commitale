@@ -5,8 +5,10 @@
  * (scripts/promo/clock.js), so the film is smooth however slow a frame is to draw, and
  * ffmpeg joins the frames and the sound. Run it by hand after `npm run site`:
  *
- *   npm run site && node scripts/promo.ts [--lang zh|en] [--shape wide|tall] [--fps 30]
+ *   npm run site && node scripts/promo.ts [--lang zh|en] [--shape wide|tall] [--fps 60]
  *
+ * The film is 60 frames a second, the most the big platforms keep. Another --fps goes in the
+ * file's name (commitale-zh-wide-120fps.mp4), since not every platform takes more than 60.
  * --sound writes only the soundtrack (promo/score.wav).
  * --still 5,12.5 writes those moments as pictures (promo/stills/) instead of a film;
  * --still 8:9.5:0.1 writes a run of them.
@@ -31,7 +33,7 @@ const option = (name: string, fallback: string): string => {
 };
 const lang = option('lang', 'zh') === 'en' ? 'en' : 'zh';
 const shape = option('shape', 'wide') === 'tall' ? 'tall' : 'wide';
-const fps = Number(option('fps', '30'));
+const fps = Number(option('fps', '60'));
 // Moments to draw as pictures: "5,12.5", or a run of them as "8:9.5:0.1".
 const soundOnly = process.argv.includes('--sound');
 const stills = option('still', '')
@@ -152,7 +154,7 @@ const run = (command: string, args: string[]): string => {
   return done.stderr;
 };
 
-const name = `commitale-${lang}-${shape}`;
+const name = `commitale-${lang}-${shape}${fps === 60 ? '' : `-${fps}fps`}`;
 /** Thrown to leave early, once what was asked for is written. */
 class Stop extends Error {}
 try {
