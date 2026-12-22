@@ -4,6 +4,11 @@
 
 **[See it live](https://qry6868.github.io/commitale/)**, or browse [every personality and its look](https://qry6868.github.io/commitale/personalities.html).
 
+- **A stronger opening.** The first page sets your name in huge type that rises word by word, then hooks you with your year's own numbers before any page explains them.
+- **Numbers that land.** Your commit count fills the page, and the big numbers swell in instead of fading.
+- **A guess along the way.** Before the report says when you commit the most, it asks you to pick. Move on without picking and it shows the answer first.
+- **Each look has its own music.** The same four chords, played quick and bright for the comic look, slow and warm for oil paint, sparse for minimal and swung for riso. Pages turn with a breath of noise, numbers tick as they count, and the music drops away while the personality reel spins.
+- A counting number can no longer flash a negative value in its first frame.
 - **Four more AI coding tools count toward your AI year**: DeepSeek Harness, Antigravity (app, IDE and CLI), Gemini CLI and WorkBuddy, beside Claude Code and Codex. As before, only usage counts, timestamps and model names are read. Compressed DeepSeek Harness logs need Node.js 22.15 or newer and Antigravity's databases need 22.5; on an older Node.js they are left out and Commitale says so. Antigravity's databases are read from a temporary copy, so nothing is written beside them.
 
 - New page, **Things you might not have noticed**: the quirks of your year, such as commits after 6 PM on a Friday, fixes in a row, reverts, your longest session and commits on holidays. Only the ones that stand out are shown.

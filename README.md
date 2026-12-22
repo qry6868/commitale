@@ -13,7 +13,7 @@ One command. Every repo on your machine. Nothing leaves your computer.
 
 English · [简体中文](docs/README.zh-CN.md)
 
-<a href="https://qry6868.github.io/commitale/"><img src="assets/demo-poster.svg" alt="A Commitale poster card, My 2026 coding recap: when coding, I'm The Night Owl (38% of my commits landed between 10 PM and 5 AM), AI style The Pair Programmer, 762 commits, 1.03B AI tokens, a 41-day streak, drawn as a risograph print." width="760"></a>
+<a href="https://qry6868.github.io/commitale/"><img src="assets/demo.gif" alt="A Commitale report playing: a headline rises word by word, a commit count fills the screen, a guess is answered, and a personality reel spins and lands, each in a different visual style." width="760"></a>
 
 **[▶ See a live demo](https://qry6868.github.io/commitale/)**: a full report on sample data, nothing to install. Or browse [every personality and AI style](https://qry6868.github.io/commitale/personalities.html) and what earns each one.
 
@@ -49,8 +49,11 @@ The report (`commitale-2026.html`) and card (`commitale-2026.svg`) are saved in 
 - **Things you might not have noticed.** The quirks of your year: commits after 6 PM on a Friday, fixes in a row, reverts, your longest session, commits on holidays.
 - **Your AI year.** The tokens you spent across [six AI coding tools](#private-by-design) (Claude Code, Codex, DeepSeek Harness, Antigravity, Gemini CLI and WorkBuddy), how many sessions and days, your top models, your biggest AI day, and your [AI style](#ai-styles).
 - **Your coding personality.** Night Owl, Weekend Warrior, Marathoner, Bug Hunter… see [all of them](#personalities). Each one's report and poster are drawn in its own look: flat print, pop comic, oil paint, minimal or riso print.
-- **A soundtrack.** A mellow lo-fi loop, synthesised live in your browser (no audio files), starts on your first tap. The button in the corner turns it off.
+- **A guess along the way.** Before it tells you when you commit the most, it asks.
+- **A soundtrack.** Music synthesised live in your browser (no audio files) starts on your first tap, played differently for each look, with sounds for page turns, counting numbers and the reveal. The button in the corner turns it off.
 - **Share cards in two styles and three sizes.** A bold poster or a stats card; wide for X, LinkedIn and your GitHub profile, square and vertical for Instagram, WeChat Moments and Xiaohongshu. The poster takes your personality's look. Download as PNG or SVG.
+
+<a href="https://qry6868.github.io/commitale/"><img src="assets/demo-poster.svg" alt="A Commitale poster card, My 2026 coding recap: when coding, I'm The Night Owl (38% of my commits landed between 10 PM and 5 AM), AI style The Pair Programmer, 762 commits, 1.03B AI tokens, a 41-day streak, drawn as a risograph print." width="640"></a>
 
 It runs in your terminal too:
 

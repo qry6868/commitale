@@ -684,8 +684,10 @@ function countUp(el, audible) {
   if (reduced) return;
   const end = Number(el.dataset.count), prefix = el.dataset.prefix || '', t0 = performance.now();
   let ticked = 0;
-  const step = (now) => {
-    const p = Math.min(1, (now - t0) / 1400);
+  const step = () => {
+    // The clock, not the frame's own timestamp: a frame can be stamped before t0, which
+    // would start the count below zero.
+    const now = performance.now(), p = Math.max(0, Math.min(1, (now - t0) / 1400));
     el.textContent = prefix + Math.round(end * (1 - Math.pow(1 - p, 3))).toLocaleString('en-US');
     if (audible && Music && Music.on && now - ticked > 85 && p < 0.9) {
       ticked = now;
