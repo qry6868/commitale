@@ -5,6 +5,7 @@ import { change, type Wrapped } from '../stats.ts';
 import { aiArt, personaArt, type Place } from './art.ts';
 import { DISPLAY_FAMILY, FONT_FACE } from './font.ts';
 import { GREEN, RED } from './palette.ts';
+import { PROJECT_LINK } from './qr.ts';
 import { groundFor } from './scenery.ts';
 
 /** Headlines and big numbers: Space Grotesk where it has the glyphs, the system face for the rest. */
@@ -157,7 +158,7 @@ export function renderCard(w: Wrapped, t: Strings, format: CardFormat = 'wide', 
   ${tiles}
   ${heat}
   ${languages(w, t, L, ground.key, format)}
-  <text x="${format === 'square' ? W - L.pad : L.pad}" y="${L.footer[0]}" font-size="${L.footer[1]}" fill="currentColor" fill-opacity="0.55" font-family="${MONO}"${format === 'square' ? ' text-anchor="end"' : ''}>$ npx commitale</text>
+  <text x="${format === 'square' ? W - L.pad : L.pad}" y="${L.footer[0]}" font-size="${L.footer[1]}" fill="currentColor" fill-opacity="0.55" font-family="${MONO}"${format === 'square' ? ' text-anchor="end"' : ''}>$ npx commitale · ${PROJECT_LINK}</text>
 </svg>
 `;
 }

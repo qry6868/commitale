@@ -7,6 +7,7 @@ import { CARD_SIZES, DISPLAY, FONT, type CardFormat, type CardOptions } from './
 import { FONT_FACE, HEADLINE_FAMILY } from './font.ts';
 import { LOOKS, type Look } from './looks.ts';
 import { CREAM, INK, NIGHT, tone } from './palette.ts';
+import { PROJECT_LINK, qrCode } from './qr.ts';
 import { coloursFor } from './scenery.ts';
 
 const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
@@ -121,7 +122,12 @@ export function renderPoster(w: Wrapped, t: Strings, format: CardFormat = 'wide'
     ],
   };
   const id = `poster-${format}`;
-  const body = format === 'wide' ? wide(w, t, c, id) : tall(w, t, c, id, format);
+  const drawn = format === 'wide' ? wide(w, t, c, id) : tall(w, t, c, id, format);
+  // The code is drawn after the texture, so nothing lies over it.
+  const from = drawn.indexOf(CODE_OPEN);
+  const to = drawn.indexOf(CODE_CLOSE);
+  const body = drawn.slice(0, from) + drawn.slice(to + CODE_CLOSE.length);
+  const code = drawn.slice(from + CODE_OPEN.length, to);
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="${FONT}">
   <defs>${options.embedFont ? `<style>${FONT_FACE}</style>` : ''}
@@ -133,6 +139,7 @@ export function renderPoster(w: Wrapped, t: Strings, format: CardFormat = 'wide'
     <rect id="${id}-bg" width="${W}" height="${H}" fill="${paint.bg}"/>
     ${body}
     ${texture(paint, id, W, H)}
+    ${code}
   </g>
 </svg>
 `;
@@ -235,8 +242,14 @@ function tall(w: Wrapped, t: Strings, c: Content, id: string, format: 'square' |
   }
 
   // Stats and footer are pinned to the bottom; the lists get the space in between.
+  // The way back to the project sits in the bottom corner: a QR code, since a picture
+  // can't carry a link, with the command and the address beside it.
+  const code = story ? 168 : 128;
+  const codeX = W - pad - code;
+  const codeY = H - (story ? 56 : 36) - code;
   const footY = H - (story ? 64 : 44);
-  const statY = footY - (story ? 120 : 78);
+  // On a story the numbers sit above the code; on a square, beside it.
+  const statY = story ? codeY - 66 : footY - 78;
   const listTop = y + (story ? 84 : 50);
   const roomForRows = statY - s.stat - (story ? 70 : 44) - (listTop + s.listTitle + 18);
   const rows = Math.min(s.maxRows, Math.floor(roomForRows / s.row));
@@ -245,8 +258,9 @@ function tall(w: Wrapped, t: Strings, c: Content, id: string, format: 'square' |
     c.lists.forEach(({ title, items }, i) => out.push(topList(title, items.slice(0, rows), pad + i * (colW + 40), listTop, colW, s, p)));
   }
 
-  out.push(statRow(c.stats.slice(0, s.statCols), p, pad, statY, W - pad * 2, s.stat, s.statLabel));
-  out.push(footer(p, pad, footY, s.foot, W - pad));
+  out.push(statRow(c.stats.slice(0, s.statCols), p, pad, statY, W - pad * 2 - (story ? 0 : code + 24), s.stat, s.statLabel));
+  out.push(story ? footerStack(p, t, pad, codeY, code) : footer(p, t, pad, footY, s.foot, codeX - 20));
+  out.push(scanCode(p, id, codeX, codeY, code));
   return out.join('\n    ');
 }
 
@@ -294,8 +308,12 @@ function wide(w: Wrapped, t: Strings, c: Content, id: string): string {
   const colW = (areaW - 32) / c.lists.length;
   const sizes = { listTitle: 15, rank: 30, item: 22, row: 42 };
   c.lists.forEach(({ title, items }, i) => out.push(topList(title, items.slice(0, 3), x0 + i * (colW + 32), 206, colW, sizes, p)));
-  out.push(statRow(c.stats.slice(0, 3), p, x0, 500, areaW, 56, 16));
-  out.push(footer(p, x0, 590, 17, W - 48));
+  // The code takes the bottom corner; the numbers and the address make room for it.
+  const code = 116;
+  const codeX = W - 48 - code;
+  out.push(statRow(c.stats.slice(0, 3), p, x0, 500, areaW - code - 20, 56, 16, 28));
+  out.push(footer(p, undefined, x0, 590, 17, codeX - 18));
+  out.push(scanCode(p, id, codeX, H - 34 - code, code));
   return out.join('\n    ');
 }
 
@@ -305,10 +323,39 @@ function header(w: Wrapped, t: Strings, c: Content, pad: number, y: number, size
     <text x="${W - pad}" y="${y}" font-size="${Math.round(size * 0.78)}" text-anchor="end" fill="${c.paint.ink}" fill-opacity="0.72">${esc(w.name)}</text>`;
 }
 
-/** The command to try it, and where to find the project. */
-function footer(p: Paint, x: number, y: number, size: number, right: number): string {
-  return `<text x="${x}" y="${y}" font-size="${size}" font-family="${MONO}" fill="${p.ink}" fill-opacity="0.6">$ npx commitale</text>
-    <text x="${right}" y="${y}" font-size="${size}" text-anchor="end" fill="${p.ink}" fill-opacity="0.45">github.com/qry6868/commitale</text>`;
+/** How to get your own: the command, and where to find the project. */
+function footer(p: Paint, t: Strings | undefined, x: number, y: number, size: number, right: number): string {
+  // The label is left out where the row is too short for it (pass no strings).
+  const label = t ? upperLabel(t.makeYours) : '';
+  const labelWidth = label ? Math.round(textWidth(label, size) * 1.12 + label.length * (size / 12) + size * 0.8) : 0;
+  return `${label ? `<text x="${x}" y="${y}" font-size="${size}" font-weight="800" letter-spacing="${size / 12}" fill="${p.key}">${esc(label)}</text>` : ''}
+    <text x="${x + labelWidth}" y="${y}" font-size="${size}" font-family="${MONO}" font-weight="700" fill="${p.ink}" fill-opacity="0.9">$ npx commitale</text>
+    <text x="${right}" y="${y}" font-size="${size}" text-anchor="end" fill="${p.ink}" fill-opacity="0.7">${PROJECT_LINK}</text>`;
+}
+
+/** The same, stacked beside the code on a story, where there is room to say it large. */
+function footerStack(p: Paint, t: Strings, x: number, y: number, height: number): string {
+  return `<text x="${x}" y="${y + Math.round(height * 0.24)}" font-size="26" font-weight="800" letter-spacing="3" fill="${p.key}">${esc(upperLabel(t.makeYours))}</text>
+    <text x="${x}" y="${y + Math.round(height * 0.6)}" font-size="44" font-family="${MONO}" font-weight="700" fill="${p.ink}">$ npx commitale</text>
+    <text x="${x}" y="${y + Math.round(height * 0.9)}" font-size="28" fill="${p.ink}" fill-opacity="0.7">${PROJECT_LINK}</text>`;
+}
+
+// Marks the code in a poster's body, so it can be lifted above the texture.
+const CODE_OPEN = '<!--code-->';
+const CODE_CLOSE = '<!--/code-->';
+
+/**
+ * The QR code to the project, on its white tile, dressed like the badge sticker in each
+ * look. The code itself is never tilted, tinted or brushed: it has to scan.
+ */
+function scanCode(p: Paint, id: string, x: number, y: number, size: number): string {
+  const radius = Math.round(size * 0.1);
+  const offset = Math.round(size * 0.06);
+  const plate = (attrs: string): string => `<rect x="${x}" y="${y}" width="${size}" height="${size}" rx="${radius}" ${attrs}/>`;
+  const behind = p.look === 'pop' ? plate(`fill="${INK}" transform="translate(${offset} ${offset})"`) : p.look === 'riso' ? plate(`fill="${p.s1}" fill-opacity="0.85" transform="translate(${offset} ${-Math.round(offset * 0.7)})"`) : '';
+  const edge = p.look === 'pop' ? plate(`fill="none" stroke="${INK}" stroke-width="${Math.max(3, Math.round(size * 0.03))}"`) : p.look === 'minimal' ? plate(`fill="none" stroke="${p.ink}" stroke-opacity="0.25" stroke-width="2"`) : '';
+  const shadow = p.look === 'geometric' || p.look === 'painterly' ? ` filter="url(#${id}-shadow)"` : '';
+  return `${CODE_OPEN}${behind}<g${shadow}>${qrCode(x, y, size, radius)}</g>${edge}${CODE_CLOSE}`;
 }
 
 /**
@@ -443,11 +490,11 @@ function topList(
     ${rows.join('\n    ')}`;
 }
 
-function statRow(stats: [string, string][], p: Paint, x: number, y: number, width: number, max: number, label: number): string {
+function statRow(stats: [string, string][], p: Paint, x: number, y: number, width: number, max: number, label: number, gap = 48): string {
   const col = width / stats.length;
   // One size for the whole row, small enough that the widest value ("6.7 亿") clears its column.
   const widest = Math.max(...stats.map(([value]) => headlineWidth(value, max, p.em)));
-  const size = Math.floor(widest > col - 48 ? (max * (col - 48)) / widest : max);
+  const size = Math.floor(widest > col - gap ? (max * (col - gap)) / widest : max);
   return stats
     .map(
       ([value, name], i) => `${display(p, Math.round(x + i * col), y, size, value, p.ink)}

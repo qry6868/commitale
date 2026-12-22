@@ -5,6 +5,8 @@
 **[See it live](https://qry6868.github.io/commitale/)**, or browse [every personality and its look](https://qry6868.github.io/commitale/personalities.html).
 
 - **One command covers everything, wherever you run it.** `npx commitale` used to wrap only the project you were standing in; now it always searches your home folder and drives and wraps every repository it finds. For just one project, name it: `npx commitale .`
+- **Share images lead back to the project.** Every poster carries a QR code, the command and the address; the code is drawn over the paper texture and was checked to scan at half size and after JPEG compression. The stats card and the caption name the address too.
+- **Sharing in one tap.** "Copy image" puts the picture on your clipboard to paste into a post or chat, "Share…" opens your phone's share sheet with the picture and caption, and "Post on X" opens a post with the caption and copies the picture for you to paste.
 - **A stronger opening.** The first page sets your name in huge type that rises word by word, then hooks you with your year's own numbers before any page explains them.
 - **Numbers that land.** Your commit count fills the page, and the big numbers swell in instead of fading.
 - **A guess along the way.** Before the report says when you commit the most, it asks you to pick. Move on without picking and it shows the answer first.

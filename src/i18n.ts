@@ -1,5 +1,6 @@
 import { compact, fmt, pct } from './format.ts';
 import type { Skipped } from './ai/common.ts';
+import { PROJECT_LINK } from './render/qr.ts';
 import type { AiStyleId } from './ai.ts';
 import type { CommitType, FunFact, Holiday, PersonaId, Wrapped } from './stats.ts';
 
@@ -71,6 +72,13 @@ export interface Strings {
   downloadSvg: string;
   copyText: string;
   copied: string;
+  copyImage: string;
+  shareButton: string;
+  postOnX: string;
+  /** After the image is copied for a post: what to do with it. */
+  pasteHint: string;
+  /** Beside the command and QR code on share images. */
+  makeYours: string;
   readmeHint: string;
   footer: string;
   shareText: (w: Wrapped) => string;
@@ -249,14 +257,19 @@ const en: Strings = {
   formats: { wide: 'Wide', square: 'Square', story: 'Story' },
   downloadPng: 'Download PNG',
   downloadSvg: 'Download SVG',
-  copyText: 'Copy share text',
+  copyText: 'Copy caption',
   copied: 'Copied!',
+  copyImage: 'Copy image',
+  shareButton: 'Share…',
+  postOnX: 'Post on X',
+  pasteHint: 'Image copied. Paste it into your post.',
+  makeYours: 'Make yours',
   readmeHint: 'Put the card on your GitHub profile: commit the SVG and add this to your README.',
   footer: 'Generated locally by Commitale. Nothing left your machine.',
   shareText: (w) => {
     const p = en.personas[w.personas[0]];
     return `My ${w.year} coding recap: ${fmt(w.commits)} commits, +${compact(w.added)} lines, ` +
-      `a ${w.longestStreak.days}-day streak. I'm ${p.emoji} ${p.name}. Get yours: npx commitale`;
+      `a ${w.longestStreak.days}-day streak. I'm ${p.emoji} ${p.name}. Get yours: npx commitale · ${PROJECT_LINK}`;
   },
 
   cardTitle: (year) => `My ${year} coding recap`,
@@ -471,14 +484,19 @@ const zh: Strings = {
   formats: { wide: '横版', square: '方形', story: '竖版' },
   downloadPng: '下载 PNG',
   downloadSvg: '下载 SVG',
-  copyText: '复制分享文案',
+  copyText: '复制文案',
   copied: '已复制！',
+  copyImage: '复制图片',
+  shareButton: '分享…',
+  postOnX: '发到 X',
+  pasteHint: '图片已复制，粘贴到帖子里即可。',
+  makeYours: '生成你的',
   readmeHint: '把卡片放到 GitHub 主页：提交这个 SVG，然后把下面这行加进 README。',
   footer: '由 Commitale 在本地生成，数据没有离开你的电脑。',
   shareText: (w) => {
     const p = zh.personas[w.personas[0]];
     return `我的 ${w.year} Coding 年度报告：${fmt(w.commits)} 次提交，新增 ${compact(w.added)} 行代码，` +
-      `最长连续 ${w.longestStreak.days} 天。我是 ${p.emoji} ${p.name}！生成你的：npx commitale`;
+      `最长连续 ${w.longestStreak.days} 天。我是 ${p.emoji} ${p.name}！生成你的：npx commitale · ${PROJECT_LINK}`;
   },
 
   cardTitle: (year) => `我的 ${year} Coding 年度报告`,

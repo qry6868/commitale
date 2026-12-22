@@ -68,5 +68,5 @@
   <text x="1136" y="527" font-size="18" fill="currentColor" fill-opacity="0.66" text-anchor="end">15%</text>
   <circle cx="806" cy="550.06" r="6" fill="#FFE800" fill-opacity="0.5"/><text x="818" y="556" font-size="18" fill="currentColor">Go</text>
   <text x="1136" y="556" font-size="18" fill="currentColor" fill-opacity="0.66" text-anchor="end">14%</text>
-  <text x="64" y="590" font-size="18" fill="currentColor" fill-opacity="0.55" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">$ npx commitale</text>
+  <text x="64" y="590" font-size="18" fill="currentColor" fill-opacity="0.55" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">$ npx commitale · github.com/qry6868/commitale</text>
 </svg>

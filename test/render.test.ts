@@ -7,6 +7,7 @@ import { renderHtml } from '../src/render/html.ts';
 import { icon, type FunIcon, type MomentIcon } from '../src/render/icons.ts';
 import { LOOKS } from '../src/render/looks.ts';
 import { renderPoster } from '../src/render/poster.ts';
+import { PROJECT_LINK, PROJECT_URL, qrCode } from '../src/render/qr.ts';
 import { change, computeStats, type PersonaId } from '../src/stats.ts';
 import type { Commit } from '../src/types.ts';
 
@@ -64,6 +65,10 @@ for (const lang of ['en', 'zh'] as const) {
           // A square poster drops its lists when a two-line name leaves no room.
           if (f !== 'square') assert.ok(posters[f].includes(t.types.fix), `${persona} poster ${f} lists commit types`);
           assert.ok(posters[f].includes(`id="poster-${f}-bg"`), 'poster ids differ from the stats cards');
+          // Every share image says where it came from: the command, the address, and on posters a QR code.
+          assert.ok(posters[f].includes('npx commitale') && posters[f].includes(PROJECT_LINK) && posters[f].includes('fill="#111"'), `${persona} poster ${f} leads back to the project`);
+          assert.ok(posters[f].lastIndexOf('fill="#111"') > posters[f].lastIndexOf('mix-blend-mode'), `${persona} poster ${f} keeps texture off its QR code`);
+          assert.ok(cards[f].includes(PROJECT_LINK), `${persona} card ${f} names the project`);
           // Posters are flat like the report, and only paint and riso need filters.
           assert.doesNotMatch(posters[f], /Gradient/, `${persona} poster ${f} is flat`);
           assert.equal(/id="poster-\w+-(brush|speck)"/.test(posters[f]), ['painterly', 'riso'].includes(LOOKS[persona]), `${persona} poster ${f} filters`);
@@ -122,6 +127,9 @@ for (const lang of ['en', 'zh'] as const) {
         assert.ok(html.includes('class="guess" data-answer="night"'), `${persona} guess answer`);
         // The first page is shown before the music is set up, so the name must exist by then.
         assert.ok(html.indexOf('let Music = null') > 0 && html.indexOf('let Music = null') < html.indexOf('function show('), `${persona} music declared before the first page`);
+        // Sharing: copy the picture, share it, post it, or download it, and the caption carries the address.
+        for (const action of ['image', 'share', 'png', 'copy', 'x', 'svg']) assert.ok(html.includes(`data-action="${action}"`), `${persona} share button ${action}`);
+        assert.ok(t.shareText(w).includes(PROJECT_LINK), `${persona} caption names the project`);
         const ids = [...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
         assert.equal(new Set(ids).size, ids.length, `${persona} page ids are unique`);
       }
@@ -134,4 +142,15 @@ test('every fun fact and moment has its own drawn icon', () => {
   const marks = [...ids, ...(['first', 'latest', 'biggest', 'last'] as MomentIcon[])].map(icon);
   assert.ok(marks.every((m) => m.startsWith('<svg class="ico"') && !/NaN|undefined/.test(m)));
   assert.equal(new Set(marks).size, marks.length, 'no two icons look alike');
+});
+
+test('the QR code is a square of modules with its three corner markers', () => {
+  const svg = qrCode(0, 0, 330);
+  assert.ok(PROJECT_URL.endsWith(PROJECT_LINK));
+  // 29 modules and a quiet margin of two each side: 33 units across a 330-wide tile.
+  assert.ok(svg.includes('scale(10)'));
+  // Each corner marker starts with a run of seven dark modules: top-left, top-right, bottom-left.
+  for (const corner of ['M2 2h7v1', 'M24 2h7v1', 'M2 24h7v1']) assert.ok(svg.includes(corner), corner);
+  // The fourth corner has no marker.
+  assert.ok(!svg.includes('M24 24h7v1'));
 });

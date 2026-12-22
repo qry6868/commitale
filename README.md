@@ -51,7 +51,7 @@ The report (`commitale-2026.html`) and card (`commitale-2026.svg`) are saved in 
 - **Your coding personality.** Night Owl, Weekend Warrior, Marathoner, Bug Hunter… see [all of them](#personalities). Each one's report and poster are drawn in its own look: flat print, pop comic, oil paint, minimal or riso print.
 - **A guess along the way.** Before it tells you when you commit the most, it asks.
 - **A soundtrack.** Music synthesised live in your browser (no audio files) starts on your first tap, played differently for each look, with sounds for page turns, counting numbers and the reveal. The button in the corner turns it off.
-- **Share cards in two styles and three sizes.** A bold poster or a stats card; wide for X, LinkedIn and your GitHub profile, square and vertical for Instagram, WeChat Moments and Xiaohongshu. The poster takes your personality's look. Download as PNG or SVG.
+- **Share cards in two styles and three sizes.** A bold poster or a stats card; wide for X, LinkedIn and your GitHub profile, square and vertical for Instagram, WeChat Moments and Xiaohongshu. The poster takes your personality's look and carries a QR code back to this project, so a screenshot is enough for someone to find it. Copy the image to paste straight into a post or chat, share it from your phone's share sheet, or download it as PNG or SVG.
 
 <a href="https://qry6868.github.io/commitale/"><img src="assets/demo-poster.svg" alt="A Commitale poster card, My 2026 coding recap: when coding, I'm The Night Owl (38% of my commits landed between 10 PM and 5 AM), AI style The Pair Programmer, 762 commits, 1.03B AI tokens, a 41-day streak, drawn as a risograph print." width="640"></a>
 

@@ -5,6 +5,7 @@ import { change, type CommitType, type Moment, type PersonaId, type Wrapped } fr
 import { CARD_SIZES, FONT, type CardFormat } from './card.ts';
 import { ART_CSS, aiArt, personaArt } from './art.ts';
 import { DISPLAY_FAMILY, FONT_FACE } from './font.ts';
+import { PROJECT_URL } from './qr.ts';
 import { icon, ICON_CSS, type MomentIcon } from './icons.ts';
 import { LOOK_CSS, LOOKS, lookDefs } from './looks.ts';
 import { BLUE, NIGHT, PINK, PLUM, RED, TEAL, YELLOW } from './palette.ts';
@@ -80,6 +81,7 @@ const SHARE_TEXT = ${shareText};
 const YEAR = ${w.year};
 const SIZES = ${JSON.stringify(CARD_SIZES)};
 const COPIED = ${JSON.stringify(t.copied)};
+const PROJECT_URL = ${JSON.stringify(PROJECT_URL)};
 ${SCRIPT}
 </script>
 </body>
@@ -432,10 +434,14 @@ function share(w: Wrapped, t: Strings, cards: Cards): string {
 <div id="cards" ${reveal(1)}>${previews}</div>
 <div class="summary-actions">
   <div class="buttons" ${reveal(3)}>
-    <button data-action="png">${esc(t.downloadPng)}</button>
-    <button data-action="svg" class="ghost">${esc(t.downloadSvg)}</button>
+    <button data-action="image">${esc(t.copyImage)}</button>
+    <button data-action="share" hidden>${esc(t.shareButton)}</button>
+    <button data-action="png" class="ghost">${esc(t.downloadPng)}</button>
     <button data-action="copy" class="ghost">${esc(t.copyText)}</button>
+    <button data-action="x" class="ghost">${esc(t.postOnX)}</button>
+    <button data-action="svg" class="ghost">${esc(t.downloadSvg)}</button>
   </div>
+  <p class="label said" role="status" hidden>${esc(t.pasteHint)}</p>
   <p class="label readme" ${reveal(4)}>${esc(t.readmeHint)} <code>![commitale ${w.year}](./${file})</code></p>
   <p class="footer" ${reveal(5)}>${esc(t.footer)}</p>
 </div>
@@ -575,6 +581,8 @@ blockquote::before{content:'“'}blockquote::after{content:'”'}
 .summary h2{margin-bottom:8px}
 .summary-head .formats{margin:12px 8px 0 0}
 .summary-actions .buttons{margin:16px 0 20px}
+.said{margin:-8px 0 14px;color:var(--ink);font-weight:700}
+[hidden]{display:none!important}
 .readme{font-size:13px}
 .stack{display:flex;gap:2px;height:22px;margin-bottom:18px}
 .stack i{min-width:3px;border-radius:4px;transform-origin:left}
@@ -658,7 +666,7 @@ code{display:inline-block;margin-top:8px;padding:8px 12px;border-radius:10px;bac
 .in .reveal{opacity:1;transform:none}
 @media (max-width:560px){.hero{font-size:clamp(34px,min(11.5vw,calc(820vw / var(--n))),64px)}.guess h1{font-size:clamp(30px,min(10vw,calc(620vw / var(--n))),52px)}.choices{gap:8px}.choices button{flex:1 1 40%}.teaser{margin-bottom:18px}
   .rows.wide .row{grid-template-columns:96px 1fr 44px;font-size:16px}.repos li{grid-template-columns:32px 1fr}.meta{grid-column:2;text-align:left}
-  .moments{grid-template-columns:minmax(0,1fr)}.stats{gap:12px 24px;margin-top:18px}.summary-actions .buttons{margin:4px 0 12px}.summary-actions .footer{display:none}.chip{padding:4px 11px}.chips{gap:8px 10px;margin-bottom:12px}.row.type{font-size:14px}.types{gap:6px}.stack{margin-bottom:12px}.col{height:150px}.col i{height:calc(var(--v) * 110px)}.col span{font-size:9px}.cols{gap:2px}.viz{padding:18px}.hero-year{font-size:44vw;bottom:-1vh}.moment{padding:14px 16px}.moment .icon{top:12px;right:12px;width:28px;height:28px}.moments{gap:10px}.when{font-size:19px;margin:4px 0 6px}blockquote{margin-bottom:6px;-webkit-line-clamp:2}.months{font-size:10px}.months span:nth-child(even){visibility:hidden}
+  .moments{grid-template-columns:minmax(0,1fr)}.stats{gap:12px 24px;margin-top:18px}.summary-actions .buttons{margin:4px 0 10px;gap:8px}.summary-actions button{padding:10px 16px;font-size:15px}.summary-actions .footer{display:none}.chip{padding:4px 11px}.chips{gap:8px 10px;margin-bottom:12px}.row.type{font-size:14px}.types{gap:6px}.stack{margin-bottom:12px}.col{height:150px}.col i{height:calc(var(--v) * 110px)}.col span{font-size:9px}.cols{gap:2px}.viz{padding:18px}.hero-year{font-size:44vw;bottom:-1vh}.moment{padding:14px 16px}.moment .icon{top:12px;right:12px;width:28px;height:28px}.moments{gap:10px}.when{font-size:19px;margin:4px 0 6px}blockquote{margin-bottom:6px;-webkit-line-clamp:2}.months{font-size:10px}.months span:nth-child(even){visibility:hidden}
   .repos{gap:10px}.quirks{gap:10px}.quirk{padding:16px;border-radius:18px}.quirk .icon{top:12px;right:12px;width:32px;height:32px}.quirk-big{font-size:36px}.quirk-big.long{font-size:19px;padding-right:20px;white-space:nowrap}.quirk p{font-size:14px;margin-top:8px}}
 /* Small phones (iPhone SE and the like): every page should fit one screen, no scrolling inside a story. */
 @media (max-width:560px) and (max-height:760px){.slide{padding:48px 16px 24px}.kicker{margin-bottom:10px}h2{margin:2px 0 12px}.split{gap:16px}
@@ -668,7 +676,7 @@ code{display:inline-block;margin-top:8px;padding:8px 12px;border-radius:10px;bac
   .types{grid-template-columns:1fr 1fr;column-gap:18px}.row.type{grid-template-columns:1fr 40px}.row.type em:first-of-type{display:none}
   .sub{font-size:16px;margin-top:8px}.chips{margin:4px 0 8px;gap:6px 8px}.chip{font-size:14px!important}.chips .chip:nth-child(n+11){display:none}
   .moment{padding:10px 14px}blockquote{font-size:15px;-webkit-line-clamp:1}
-  .summary{gap:12px}.summary-head .formats{margin-top:6px}.readme{display:none}
+  .summary{gap:12px}.summary-head .formats{margin-top:6px}.readme{display:none}[data-action="svg"],[data-action="x"]{display:none}.summary-actions .buttons{gap:8px}.summary-actions button{padding:10px 16px;font-size:15px}
   .avatar{width:92px}.emoji-wrap{margin-bottom:6px}.stats{margin-top:12px}.badges{margin-top:14px}}
 @media (prefers-reduced-motion:reduce){.slide.active{animation:calm-fade .25s ease both;clip-path:none}.slide.active.settled,.slide.active.first{animation:none}.slide.leaving .inner{transform:none;opacity:1;transition:none}.reveal{opacity:1;transform:none;transition:none}
   .music.on i,.arrow,.in .heat i,.in .hours i,.in .row b i,.landed .avatar,.in .col i,.in .ratio i,.in .share i{animation:none}
@@ -879,26 +887,58 @@ const svgText = () => {
   const svg = document.querySelector('#cards .card[data-style="' + pick.style + '"][data-format="' + pick.format + '"] svg');
   return new XMLSerializer().serializeToString(svg).replace('<defs>', '<defs>' + fontStyle);
 };
+// The picked card as a PNG, at twice its size so it stays sharp when a platform shrinks it.
+async function pngBlob() {
+  const img = new Image();
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgText());
+  await img.decode();
+  const [w, h] = SIZES[pick.format];
+  const canvas = document.createElement('canvas');
+  canvas.width = w * 2;
+  canvas.height = h * 2;
+  canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+  return new Promise((done) => canvas.toBlob(done, 'image/png'));
+}
+const flash = (button) => {
+  const label = button.textContent;
+  button.textContent = COPIED;
+  setTimeout(() => (button.textContent = label), 1600);
+};
+// Onto the clipboard, ready to paste into a post or a chat. Where the browser won't allow
+// that, the picture is downloaded instead.
+async function copyImage() {
+  try {
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngBlob() })]);
+    return true;
+  } catch {
+    save(await pngBlob(), fileName('png'));
+    return false;
+  }
+}
 const actions = {
   svg: () => save(new Blob([svgText()], { type: 'image/svg+xml' }), fileName('svg')),
-  png: async () => {
-    const img = new Image();
-    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgText());
-    await img.decode();
-    const [w, h] = SIZES[pick.format];
-    const canvas = document.createElement('canvas');
-    canvas.width = w * 2;
-    canvas.height = h * 2;
-    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-    canvas.toBlob((blob) => save(blob, fileName('png')), 'image/png');
+  png: async () => save(await pngBlob(), fileName('png')),
+  image: async (button) => { if (await copyImage()) flash(button); },
+  // The system's own share sheet, with the picture and the caption.
+  share: async () => {
+    const file = new File([await pngBlob()], fileName('png'), { type: 'image/png' });
+    try { await navigator.share({ files: [file], text: SHARE_TEXT }); } catch {}
+  },
+  // A post can't be handed a picture, so the picture goes to the clipboard to paste in.
+  x: async () => {
+    open('https://x.com/intent/post?text=' + encodeURIComponent(SHARE_TEXT.replace(/ · \S+$/, '')) + '&url=' + encodeURIComponent(PROJECT_URL), '_blank', 'noopener');
+    if (await copyImage()) document.querySelector('.said').hidden = false;
   },
   copy: async (button) => {
     try { await navigator.clipboard.writeText(SHARE_TEXT); } catch { prompt('', SHARE_TEXT); return; }
-    const label = button.textContent;
-    button.textContent = COPIED;
-    setTimeout(() => (button.textContent = label), 1600);
+    flash(button);
   },
 };
+// Sharing a file is mostly a phone's trick; the button shows only where it works.
+try {
+  const probe = new File([new Blob(['x'], { type: 'image/png' })], 'x.png', { type: 'image/png' });
+  if (navigator.canShare && navigator.canShare({ files: [probe] })) document.querySelector('[data-action="share"]').hidden = false;
+} catch {}
 document.querySelectorAll('[data-action]').forEach((b) => b.addEventListener('click', () => actions[b.dataset.action](b)));
 
 // Background music, synthesised live with Web Audio: no audio files, nothing to license.
