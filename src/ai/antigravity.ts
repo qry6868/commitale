@@ -1,7 +1,7 @@
 import { copyFileSync, mkdtempSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
-import { localDate, type Skipped, type Usage } from './common.ts';
+import { localClock, type Skipped, type Usage } from './common.ts';
 import { bytes, fields, string, varint, type Field } from './proto.ts';
 
 /**
@@ -157,7 +157,7 @@ function readConversation(db: Db, session: string, modified: number, out: Usage[
     // The same conversation can sit in two app folders; each call counts once.
     if (seen.has(c.key)) continue;
     seen.add(c.key);
-    out.push({ tool: 'Antigravity', session, date: localDate(c.at ?? fallback), model: c.model, ...c.counts });
+    out.push({ tool: 'Antigravity', session, ...localClock(c.at ?? fallback), model: c.model, ...c.counts });
   }
 }
 

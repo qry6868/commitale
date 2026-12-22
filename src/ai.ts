@@ -2,15 +2,18 @@ import { existsSync, readdirSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { antigravityDbs, readAntigravity } from './ai/antigravity.ts';
-import { lines, localDate, modelName, num, parse, type Skipped, type Usage } from './ai/common.ts';
+import { lines, localClock, modelName, num, parse, type Skipped, type Usage } from './ai/common.ts';
+import { streak } from './stats.ts';
 import { dshLogs, readDsh } from './ai/dsh.ts';
 import { geminiChats, readGemini } from './ai/gemini.ts';
 import { readWorkbuddy, workbuddyLogs } from './ai/workbuddy.ts';
+import { kindOfPath, kindsInCommand, Work, type WorkKind } from './ai/work.ts';
 import type { Wrapped } from './stats.ts';
 
 /**
- * Token usage from AI coding tools, read from the logs they keep on this machine.
- * Only usage counts, timestamps and model names are read: never prompts, replies or code.
+ * Token usage from AI tools, read from the logs they keep on this machine. Only usage
+ * counts, timestamps, model names and the extensions of the files a tool handled are
+ * read: never prompts, replies, file names or what is in a file.
  */
 export interface AiStats {
   /** Everything: input, output and cache reads and writes. */
@@ -25,6 +28,28 @@ export interface AiStats {
   models: { name: string; tokens: number }[];
   byMonth: number[];
   busiestDay: { date: string; tokens: number };
+  /**
+   * When the tools were in use, counted in clock hours: an hour counts once however much
+   * happened in it, so one long automated run doesn't drown out the rest of the year.
+   * `daily` is hours of use per date (1 to 24).
+   */
+  daily: Record<string, number>;
+  /** Hours of use in all. */
+  hours: number;
+  /** For each hour of the day, the number of days it was in use. */
+  byHour: number[];
+  /** Hours of use per weekday, Sunday first. */
+  byWeekday: number[];
+  /** Hours of use on weekdays between 9 AM and 6 PM. */
+  officeHours: number;
+  longestStreak: { days: number; start: string; end: string };
+  /** The latest moment of a late night (10 PM to 5 AM), when there was one. */
+  latestNight?: { date: string; time: string };
+  /**
+   * What the AI was put to work on, from the kinds of files it handled, largest first.
+   * Claude Code and Codex only; absent when there is too little to say. See ai/work.ts.
+   */
+  work?: { kind: WorkKind; calls: number; share: number }[];
   previous?: { year: number; tokens: number; partial: boolean };
   /** Set once commits are known; see aiStyle(). */
   style?: AiStyleId;
@@ -91,12 +116,13 @@ export async function readAiUsage({ year, cutoff, sources = defaultAiSources(), 
   const since = new Date(year - 1, 0, 1).getTime();
   const usage: Usage[] = [];
   const seen = new Set<string>();
+  const work = new Work();
   const skip = (why: Skipped): void => skipped?.(why);
   const files = (dirs: string[] | undefined, find: (dir: string) => Iterable<string>): string[] => (dirs ?? []).flatMap((dir) => [...find(dir)]);
   // Each tool: its log files, and how to read one.
   const tools: [files: string[], read: (file: string) => Promise<void>][] = [
-    [files(sources.claude, (dir) => jsonlFiles(dir, since)), (file) => readClaude(file, usage, seen)],
-    [files(sources.codex, (dir) => jsonlFiles(dir, since)), (file) => readCodex(file, usage)],
+    [files(sources.claude, (dir) => jsonlFiles(dir, since)), (file) => readClaude(file, usage, seen, work)],
+    [files(sources.codex, (dir) => jsonlFiles(dir, since)), (file) => readCodex(file, usage, work)],
     [files(sources.dsh, (dir) => dshLogs(dir, since)), (file) => readDsh(file, usage, seen, skip)],
     [files(sources.antigravity, (dir) => antigravityDbs(dir, since)), (file) => readAntigravity(file, usage, seen, skip)],
     [files(sources.gemini, (dir) => geminiChats(dir, since)), (file) => readGemini(file, usage, seen)],
@@ -113,6 +139,7 @@ export async function readAiUsage({ year, cutoff, sources = defaultAiSources(), 
   const current = usage.filter((u) => u.date.startsWith(`${year}-`));
   if (current.length === 0) return undefined;
   const stats = aggregate(current);
+  stats.work = work.in(year);
 
   const before = usage.filter((u) => u.date.startsWith(`${year - 1}-`) && (!cutoff || u.date <= cutoff));
   if (before.length > 0) {
@@ -142,12 +169,22 @@ export function aiStyle(w: Wrapped): AiStyleId | undefined {
  * Claude Code: one JSON object per line; assistant messages carry `message.usage`.
  * A streamed reply can be logged more than once, so each message id counts once.
  */
-async function readClaude(file: string, out: Usage[], seen: Set<string>): Promise<void> {
+async function readClaude(file: string, out: Usage[], seen: Set<string>, work?: Work): Promise<void> {
   for await (const line of lines(file)) {
     if (!line.includes('"usage"')) continue;
     const o = parse(line);
     const usage = o?.message?.usage;
     if (o?.type !== 'assistant' || !usage || typeof o.timestamp !== 'string') continue;
+    // A reply is logged once per content block, so tool calls are read before the repeat is dropped.
+    if (work && Array.isArray(o.message.content)) {
+      for (const block of o.message.content) {
+        if (block?.type !== 'tool_use' || !block.input) continue;
+        const key = `tool:${block.id}`;
+        if (block.id && seen.has(key)) continue;
+        if (block.id) seen.add(key);
+        work.add(localClock(o.timestamp).date, [kindOfPath(block.input.file_path ?? block.input.notebook_path), ...kindsInCommand(block.input.command)]);
+      }
+    }
     if (o.message.id) {
       const key = `${o.message.id}:${o.requestId ?? ''}`;
       if (seen.has(key)) continue;
@@ -156,7 +193,7 @@ async function readClaude(file: string, out: Usage[], seen: Set<string>): Promis
     out.push({
       tool: 'Claude Code',
       session: String(o.sessionId ?? file),
-      date: localDate(o.timestamp),
+      ...localClock(o.timestamp),
       model: modelName(o.message.model),
       input: num(usage.input_tokens),
       output: num(usage.output_tokens),
@@ -168,15 +205,21 @@ async function readClaude(file: string, out: Usage[], seen: Set<string>): Promis
 
 /**
  * Codex: `token_count` events carry the session's running total, so each event
- * contributes what it added since the one before.
+ * contributes what it added since the one before. Tool calls carry a command or a patch.
  */
-async function readCodex(file: string, out: Usage[]): Promise<void> {
+async function readCodex(file: string, out: Usage[], work?: Work): Promise<void> {
   let model = 'unknown';
   let prev = { input: 0, cached: 0, output: 0, total: 0 };
   for await (const line of lines(file)) {
-    if (!line.includes('token_count') && !line.includes('"model"')) continue;
+    const call = Boolean(work) && /"(function_call|custom_tool_call|local_shell_call)"/.test(line);
+    if (!call && !line.includes('token_count') && !line.includes('"model"')) continue;
     const o = parse(line);
     const p = o?.payload;
+    if (call && work && typeof o?.timestamp === 'string' && ['function_call', 'custom_tool_call', 'local_shell_call'].includes(p?.type)) {
+      const text = [p.arguments, p.input, p.action && JSON.stringify(p.action)].filter((v) => typeof v === 'string').join('\n');
+      const patched = [...text.matchAll(/\*\*\* (?:Update|Add) File: ([^\n\\"]+)/g)].map(([, path]) => kindOfPath(path));
+      work.add(localClock(o.timestamp).date, [...patched, ...kindsInCommand(text.replace(/\\[nt"]/g, ' '))]);
+    }
     if (typeof p?.model === 'string') model = modelName(p.model);
     const t = p?.type === 'token_count' ? p.info?.total_token_usage : undefined;
     if (!t || typeof o.timestamp !== 'string') continue;
@@ -190,7 +233,7 @@ async function readCodex(file: string, out: Usage[]): Promise<void> {
       out.push({
         tool: 'Codex',
         session: file,
-        date: localDate(o.timestamp),
+        ...localClock(o.timestamp),
         model,
         input: Math.max(0, cur.input - cur.cached - (prev.input - prev.cached)),
         output: Math.max(0, cur.output - prev.output),
@@ -207,6 +250,8 @@ function aggregate(usage: Usage[]): AiStats {
   const byModel = new Map<string, number>();
   const byDay = new Map<string, number>();
   const sessions = new Set<string>();
+  const slots = new Set<string>();
+  let latestNight: { date: string; time: string; score: number } | undefined;
   const byMonth = new Array<number>(12).fill(0);
   const sums = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
   for (const u of usage) {
@@ -220,6 +265,25 @@ function aggregate(usage: Usage[]): AiStats {
     byDay.set(u.date, (byDay.get(u.date) ?? 0) + n);
     byMonth[Number(u.date.slice(5, 7)) - 1] += n;
     sessions.add(`${u.tool}:${u.session}`);
+    slots.add(`${u.date} ${u.hour}`);
+    // Late night runs 22:00 through 04:59; later in that window scores higher.
+    const minutes = (u.hour < 5 ? u.hour + 24 : u.hour) * 60 + u.minute;
+    if (minutes >= 22 * 60 && (!latestNight || minutes >= latestNight.score)) {
+      latestNight = { date: u.date, time: `${String(u.hour).padStart(2, '0')}:${String(u.minute).padStart(2, '0')}`, score: minutes };
+    }
+  }
+  const daily: Record<string, number> = {};
+  const byHour = new Array<number>(24).fill(0);
+  const byWeekday = new Array<number>(7).fill(0);
+  let officeHours = 0;
+  for (const slot of slots) {
+    const [date, h] = slot.split(' ');
+    const hour = Number(h);
+    const weekday = new Date(Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, Number(date.slice(8, 10)))).getUTCDay();
+    daily[date] = (daily[date] ?? 0) + 1;
+    byHour[hour]++;
+    byWeekday[weekday]++;
+    if (weekday > 0 && weekday < 6 && hour >= 9 && hour < 18) officeHours++;
   }
   const ranked = (m: Map<string, number>) =>
     [...m].map(([name, tokens]) => ({ name, tokens })).filter((r) => r.tokens > 0).sort((a, b) => b.tokens - a.tokens);
@@ -233,6 +297,13 @@ function aggregate(usage: Usage[]): AiStats {
     models: ranked(byModel),
     byMonth,
     busiestDay: { date: busiest[0], tokens: busiest[1] },
+    daily,
+    hours: slots.size,
+    byHour,
+    byWeekday,
+    officeHours,
+    longestStreak: streak(Object.keys(daily).sort()),
+    latestNight: latestNight && { date: latestNight.date, time: latestNight.time },
   };
 }
 

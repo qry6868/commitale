@@ -1,6 +1,6 @@
 import { readdirSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
-import { lines, localDate, modelName, num, parse, text, type Usage } from './common.ts';
+import { lines, localClock, modelName, num, parse, text, type Usage } from './common.ts';
 
 /**
  * WorkBuddy (Tencent) appends each session to `projects/<project>/<session>.jsonl`. The
@@ -60,7 +60,7 @@ export async function readWorkbuddy(file: string, out: Usage[], seen: Set<string
     out.push({
       tool: 'WorkBuddy',
       session,
-      date: localDate(when),
+      ...localClock(when),
       model: modelName(data.model),
       input: prompt - cached,
       // The total settles whether thinking was counted in the completion.

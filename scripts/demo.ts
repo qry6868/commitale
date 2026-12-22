@@ -143,7 +143,27 @@ export function createDemoRepos(dir: string, year: number, until = new Date(Date
  * Antigravity, WorkBuddy and Gemini CLI. Returns the environment variables that point
  * Commitale at them, one for every tool, so a demo never reads your own logs.
  */
-export function createDemoAi(dir: string, year: number, until = new Date(Date.UTC(year, 11, 31))): Record<string, string> {
+/** The kinds of files the demo's AI handles, by weight: a developer's year, and an office worker's. */
+const CODER_FILES: [string, number][] = [['ts', 50], ['tsx', 8], ['py', 10], ['md', 12], ['json', 6], ['css', 5], ['csv', 4], ['png', 5]];
+const OFFICE_FILES: [string, number][] = [['docx', 28], ['md', 14], ['xlsx', 18], ['csv', 8], ['pptx', 8], ['mp4', 9], ['srt', 3], ['png', 8], ['py', 4]];
+
+export interface DemoAi {
+  /** Someone who doesn't code: documents, spreadsheets and video, on weekdays in office hours (local time). */
+  office?: boolean;
+}
+
+export function createDemoAi(dir: string, year: number, until = new Date(Date.UTC(year, 11, 31)), { office = false }: DemoAi = {}): Record<string, string> {
+  const files = office ? OFFICE_FILES : CODER_FILES;
+  const weight = files.reduce((sum, [, n]) => sum + n, 0);
+  // Its own dice, so the token numbers stay as they were before files were logged.
+  const pick = mulberry32(year * 31 + (office ? 1 : 0));
+  const ext = (): string => {
+    let at = pick() * weight;
+    return (files.find(([, n]) => (at -= n) < 0) ?? files[0])[0];
+  };
+  const weekend = (day: Date): boolean => office && (day.getUTCDay() === 0 || day.getUTCDay() === 6) && pick() < 0.92;
+  // Office hours are told on this machine's clock, so the demo reads the same in every time zone.
+  const zone = office ? '' : 'Z';
   rmSync(dir, { recursive: true, force: true });
   const claudeDir = join(dir, 'claude', 'projects', 'demo');
   mkdirSync(claudeDir, { recursive: true });
@@ -154,6 +174,7 @@ export function createDemoAi(dir: string, year: number, until = new Date(Date.UT
     const end = y === year ? Math.min(until.getTime(), Date.UTC(y, 11, 31)) : Date.UTC(y, 11, 31);
     for (let day = new Date(Date.UTC(y, 0, 1)); day.getTime() <= end; day.setUTCDate(day.getUTCDate() + 1)) {
       if (rand() > 0.55 * scale + 0.1) continue;
+      if (weekend(day)) continue;
       const date = day.toISOString().slice(0, 10);
       const sessions = 1 + Math.floor(rand() * 3);
       for (let s = 0; s < sessions; s++) {
@@ -161,14 +182,15 @@ export function createDemoAi(dir: string, year: number, until = new Date(Date.UT
         const lines: string[] = [];
         const model = rand() < 0.7 ? 'claude-opus-5-5' : 'claude-sonnet-5-5';
         for (let m = 0, n = 5 + Math.floor(rand() * 25 * scale); m < n; m++) {
-          const at = `${date}T${String(12 + Math.floor(rand() * 11)).padStart(2, '0')}:${String(Math.floor(rand() * 60)).padStart(2, '0')}:00.000Z`;
+          const at = `${date}T${String(office ? 9 + Math.floor(rand() * 9) : 12 + Math.floor(rand() * 11)).padStart(2, '0')}:${String(Math.floor(rand() * 60)).padStart(2, '0')}:00.000${zone}`;
           const usage = {
             input_tokens: 500 + Math.floor(rand() * 4000),
             output_tokens: 200 + Math.floor(rand() * 2500),
             cache_creation_input_tokens: 1000 + Math.floor(rand() * 15000),
             cache_read_input_tokens: 20000 + Math.floor(rand() * 120000),
           };
-          const line = JSON.stringify({ type: 'assistant', sessionId: id, timestamp: at, requestId: `req_${message}`, message: { id: `msg_${message++}`, model, usage } });
+          const content = [{ type: 'tool_use', id: `toolu_${message}`, name: 'Edit', input: { file_path: `demo/file.${ext()}` } }];
+          const line = JSON.stringify({ type: 'assistant', sessionId: id, timestamp: at, requestId: `req_${message}`, message: { id: `msg_${message++}`, model, content, usage } });
           // Claude Code logs a streamed reply once per content block; the reader must count it once.
           lines.push(line, ...(rand() < 0.3 ? [line] : []));
         }
@@ -178,7 +200,7 @@ export function createDemoAi(dir: string, year: number, until = new Date(Date.UT
         const [yy, mm, dd] = date.split('-');
         const codexDir = join(dir, 'codex', 'sessions', yy, mm, dd);
         mkdirSync(codexDir, { recursive: true });
-        const lines = [JSON.stringify({ timestamp: `${date}T09:00:00.000Z`, type: 'turn_context', payload: { model: 'gpt-5-codex' } })];
+        const lines = [JSON.stringify({ timestamp: `${date}T09:00:00.000${zone}`, type: 'turn_context', payload: { model: 'gpt-5-codex' } })];
         const total = { input_tokens: 0, cached_input_tokens: 0, output_tokens: 0, total_tokens: 0 };
         for (let turn = 0, n = 3 + Math.floor(rand() * 12); turn < n; turn++) {
           const input = 8000 + Math.floor(rand() * 40000);
@@ -188,7 +210,7 @@ export function createDemoAi(dir: string, year: number, until = new Date(Date.UT
           total.cached_input_tokens += cached;
           total.output_tokens += output;
           total.total_tokens += input + output;
-          lines.push(JSON.stringify({ timestamp: `${date}T09:${String(turn + 1).padStart(2, '0')}:00.000Z`, type: 'event_msg', payload: { type: 'token_count', info: { total_token_usage: { ...total } } } }));
+          lines.push(JSON.stringify({ timestamp: `${date}T09:${String(turn + 1).padStart(2, '0')}:00.000${zone}`, type: 'event_msg', payload: { type: 'token_count', info: { total_token_usage: { ...total } } } }));
         }
         writeFileSync(join(codexDir, `rollout-${date}.jsonl`), `${lines.join('\n')}\n`);
       }
@@ -202,20 +224,22 @@ export function createDemoAi(dir: string, year: number, until = new Date(Date.UT
     const tokens = (): Tokens => ({ input: 500 + Math.floor(rand() * 4000), output: 200 + Math.floor(rand() * 2500), cacheRead: 20000 + Math.floor(rand() * 120000) });
     for (let day = new Date(Date.UTC(y, 0, 1)); day.getTime() <= end; day.setUTCDate(day.getUTCDate() + 1)) {
       const date = day.toISOString().slice(0, 10);
-      const at = (n: number): number => day.getTime() + (13 + (n % 9)) * 3_600_000 + n * 61_000;
+      const start = office ? new Date(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate(), 9).getTime() : day.getTime() + 13 * 3_600_000;
+      const at = (n: number): number => start + (n % 9) * 3_600_000 + n * 61_000;
+      const off = weekend(day);
       const calls = (max: number): number[] => Array.from({ length: 3 + Math.floor(rand() * max * scale) }, (_, n) => n);
-      if (canWriteZstd && rand() < 0.3 * scale) {
+      if (canWriteZstd && rand() < 0.3 * scale && !off) {
         writeDshLog(join(dir, 'dsh', 'sessions'), 'demo', `session-${date}`, [
           [dsh.header(`session-${date}`), dsh.request(0, 'deepseek-v4-pro'), ...calls(30).map((n) => dsh.message(n + 1, at(n), `dsh-${date}-${n}`, tokens(), rand() < 0.75 ? 'deepseek-v4-pro' : 'deepseek-flash'))],
         ]);
       }
-      if (canWriteSqlite && rand() < 0.12 * scale) {
+      if (canWriteSqlite && rand() < 0.12 * scale && !off) {
         writeAntigravityDb(join(dir, 'antigravity', 'conversations', `${date}.db`), calls(14).map((n) => ({ ...tokens(), id: `agy-${date}-${n}`, at: at(n), model: 'Gemini 4 Neon (High)' })));
       }
-      if (rand() < 0.1 * scale) {
+      if (rand() < 0.1 * scale && !off) {
         writeWorkbuddyLog(join(dir, 'workbuddy', 'projects'), 'demo', date, calls(12).map((n) => workbuddyRequest(`wb-${date}-${n}`, at(n), tokens())));
       }
-      if (rand() < 0.07 * scale) {
+      if (rand() < 0.07 * scale && !off) {
         writeGeminiChat(join(dir, 'gemini', 'tmp'), 'demo', date, `${date}T13:00:00.000Z`, calls(10).map((n) => geminiReply(`g-${date}-${n}`, new Date(at(n)).toISOString(), tokens())));
       }
     }
@@ -257,7 +281,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   createDemoRepos(join(dir, 'this-year'), year, new Date(), profile);
   // A year of history before it, so the report has something to compare with.
   createDemoRepos(join(dir, 'last-year'), year - 1, undefined, profile);
-  const aiEnv = createDemoAi(join(dir, 'ai-logs'), year, new Date());
+  // --ai-only: the year of someone who doesn't code, told from their AI tools alone.
+  const aiEnv = createDemoAi(join(dir, 'ai-logs'), year, new Date(), { office: args.includes('--ai-only') });
   console.error(`Demo repos and AI logs created in ${dir}`);
   const cli = fileURLToPath(new URL('../src/cli.ts', import.meta.url));
   // Name the year: in January commitale would otherwise wrap the year before.

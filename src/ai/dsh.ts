@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
-import { lines, localDate, modelName, num, parse, text, type Skipped, type Usage } from './common.ts';
+import { lines, localClock, modelName, num, parse, text, type Skipped, type Usage } from './common.ts';
 import { canReadZstd, zstdText } from './zstd.ts';
 
 /**
@@ -106,7 +106,7 @@ export async function readDsh(file: string, out: Usage[], seen: Set<string>, ski
     if (counted.input + counted.output + counted.cacheRead + counted.cacheWrite === 0) return;
     if (seen.has(`dsh:${key}`)) return;
     seen.add(`dsh:${key}`);
-    out.push({ tool: 'DeepSeek Harness', session, date: localDate(e.time), model: by, ...counted });
+    out.push({ tool: 'DeepSeek Harness', session, ...localClock(e.time), model: by, ...counted });
   };
 
   if (!file.endsWith('.zstd')) {

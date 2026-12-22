@@ -2,9 +2,9 @@
 
 # Commitale
 
-**Your year in code, told as a story.** A Spotify Wrapped-style report for your git history.
+**Your year in code and with AI, told as a story.** A Spotify Wrapped-style report for your git history and your AI tools.
 
-One command. Every repo on your machine. Nothing leaves your computer.
+One command. Every repo on your machine. Nothing leaves your computer. [No code? No git? It still works.](#dont-write-code)
 
 [![npm](https://img.shields.io/npm/v/commitale?color=8b5cf6)](https://www.npmjs.com/package/commitale)
 [![CI](https://github.com/qry6868/commitale/actions/workflows/ci.yml/badge.svg)](https://github.com/qry6868/commitale/actions/workflows/ci.yml)
@@ -23,7 +23,7 @@ English · [简体中文](docs/README.zh-CN.md)
 
 ## Quick start
 
-**You need:** [Node.js](https://nodejs.org) 20 or newer, and git. Check by running `node -v` and `git --version`. If either says "not found", install it first.
+**You need:** [Node.js](https://nodejs.org) 20 or newer. Check by running `node -v`; if it says "not found", install it first. git is needed only for the parts about your commits.
 
 1. **Open a terminal.** On macOS, open Terminal. On Windows, open PowerShell or Windows Terminal.
 2. **Run it.** If npx asks `Ok to proceed? (y)`, press `y`.
@@ -39,6 +39,29 @@ English · [简体中文](docs/README.zh-CN.md)
 
 The report (`commitale-2026.html`) and card (`commitale-2026.svg`) are saved in the folder you ran the command from, so you can open them again later. Something went wrong? See [Troubleshooting](#troubleshooting).
 
+## Don't write code?
+
+You don't have to. If you use an AI agent for writing, spreadsheets, video or anything else, the same command gives you **your year with AI**:
+
+```bash
+npx commitale
+```
+
+When Commitale finds no commits of yours (or no git at all), it tells the year from your AI tools instead:
+
+- **How many tokens** you and the AI went through, month by month, and roughly how many copies of *War and Peace* that is.
+- **What you used AI for**: writing, data, video and audio, images or code, worked out from the kinds of files the AI handled.
+- **When you work with AI**: your days, your longest run, your peak hour, your latest night.
+- **A personality** from those habits (Night Owl, Early Bird, Weekend Warrior, Marathoner, Professional or Steady Builder), in its own look, with the same posters to share.
+
+Have commits but want only this? `npx commitale --ai-only`.
+
+It reads the [six tools listed below](#private-by-design), which keep usage logs on your computer. Chat apps that keep everything on their servers (ChatGPT, Claude or Doubao in a browser or phone app, editing apps with AI built in) leave nothing on your machine to count, so they can't be included.
+
+<a href="https://qry6868.github.io/commitale/ai.html"><img src="assets/demo-poster-ai.svg" alt="A Commitale poster for a year with AI: working with AI, I'm The Professional, 210 days with AI mostly 9 to 6, mostly writing, 695.9M AI tokens." width="640"></a>
+
+**[▶ See a sample AI-only report](https://qry6868.github.io/commitale/ai.html)**
+
 ## What you get
 
 - **The big numbers.** Commits, lines added and deleted, active days, repos touched, and how they compare with last year.
@@ -49,7 +72,8 @@ The report (`commitale-2026.html`) and card (`commitale-2026.svg`) are saved in 
 - **Languages and repos.** Where your time actually went.
 - **Your words.** The words you reach for most in commit messages, and how many commits were fixes.
 - **Things you might not have noticed.** The quirks of your year: commits after 6 PM on a Friday, fixes in a row, reverts, your longest session, commits on holidays.
-- **Your AI year.** The tokens you spent across [six AI coding tools](#private-by-design) (Claude Code, Codex, DeepSeek Harness, Antigravity, Gemini CLI and WorkBuddy), how many sessions and days, your top models, your biggest AI day, and your [AI style](#ai-styles).
+- **Your AI year.** The tokens you spent across [six AI tools](#private-by-design) (Claude Code, Codex, DeepSeek Harness, Antigravity, Gemini CLI and WorkBuddy), how many sessions and days, your top models, your biggest AI day, and your [AI style](#ai-styles).
+- **What you used AI for.** Code, writing, data, video and audio or images, from the kinds of files Claude Code and Codex handled for you.
 - **Your coding personality.** Night Owl, Weekend Warrior, Marathoner, Bug Hunter… see [all of them](#personalities). Each one's report and poster are drawn in its own look: flat print, pop comic, oil paint, minimal or riso print.
 - **A guess along the way.** Before it tells you when you commit the most, it asks.
 - **A soundtrack.** Music synthesised live in your browser (no audio files) starts on your first tap, played differently for each look, with sounds for page turns, counting numbers and the reveal. The button in the corner turns it off.
@@ -91,7 +115,7 @@ It runs in your terminal too:
 
 Commitale reads your local repositories with `git log` and writes two files next to you: an HTML report and an SVG card. It makes **no network requests**: no telemetry, no API tokens, no uploads. The report works offline.
 
-For the AI page, it reads the logs your AI coding tools keep on your machine, and takes **only usage counts, timestamps and model names** from them: never your prompts, replies or code. Don't want it? Add `--no-ai`.
+For the AI pages, it reads the logs your AI tools keep on your machine, and takes **only usage counts, timestamps, model names and file types** from them: never your prompts, replies, code or file names. A file the AI worked on is counted by its extension alone (`.docx`, `.mp4`, `.py`) and the rest of its path is thrown away at once. Don't want any of it? Add `--no-ai`.
 
 | Tool | Where it looks | Notes |
 | --- | --- | --- |
@@ -130,7 +154,8 @@ npx commitale . --all-authors --name "Team Rocket"   # a team report
 | `--anonymize` | Hide repo names and commit messages. |
 | `--json` | Print the raw stats as JSON and write no files. |
 | `--no-open` | Don't open the report in a browser. |
-| `--no-ai` | Skip the AI usage page. |
+| `--no-ai` | Skip the AI pages. |
+| `--ai-only` | Leave git out: a report on your year with AI tools. |
 
 ### Commit from more than one email?
 
@@ -159,6 +184,8 @@ Commit the generated `commitale-2026.svg` to your profile repository (`<username
 | `npx` is not recognized, or `command not found` | Install [Node.js](https://nodejs.org) 20 or newer, then open a new terminal window. |
 | PowerShell says `npx.ps1 cannot be loaded because running scripts is disabled` | Run `npx.cmd commitale` instead. Or allow local scripts once with `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`. |
 | `No git repositories found …` | Name the folder that holds your projects, e.g. `npx commitale D:\projects`. If they sit more than 3 folders deep, add `--depth 5`. |
+| `Nothing to report yet …` | Commitale found no git repositories and no logs from the [AI tools it reads](#private-by-design). If your projects are somewhere unusual, name the folder. |
+| You expected commits but got a report about AI only | Commitale found none of your commits and told the year from your AI tools instead. The lines above the report say why; usually your commits use another email, so pass it with `-a you@example.com`. |
 | Fewer repos than expected | Raise `--depth`. Hidden folders, `node_modules`, `vendor` and build folders are skipped on purpose. |
 | `No commits by … in 2026` | Your commits use a different email. Commitale prints the authors it found; pass yours with `-a you@example.com`. |
 | The browser doesn't open | Open `commitale-2026.html` from the folder where you ran the command. |
@@ -166,6 +193,8 @@ Commit the generated `commitale-2026.svg` to your profile repository (`<username
 ## Personalities
 
 You get the first one that fits, plus badges for the rest. The ones based on a share of your commits need at least 20 commits in the year.
+
+In a [report about AI alone](#dont-write-code), the same rules are applied to the hours you spent with AI instead of your commits (at least 20 hours for the ones based on a share), and the three that need code, the Bug Hunter, the Cleaner and the Polyglot, are left out.
 
 | | Personality | You earn it when… |
 | --- | --- | --- |
@@ -181,7 +210,7 @@ You get the first one that fits, plus badges for the rest. The ones based on a s
 
 ## AI styles
 
-Nearly everyone codes with AI now, so the question is how much. Your AI style comes from the total tokens you spent this year. Anthropic puts the average Claude Code user at about [$13 per active day](https://code.claude.com/docs/en/costs), which works out to a few billion tokens a year, so the middle tier sits there.
+Nearly everyone works with AI now, so the question is how much. Your AI style comes from the total tokens you spent this year. Anthropic puts the average Claude Code user at about [$13 per active day](https://code.claude.com/docs/en/costs), which works out to a few billion tokens a year, so the middle tier sits there.
 
 | | Style | Tokens this year |
 | --- | --- | --- |
@@ -191,6 +220,8 @@ Nearly everyone codes with AI now, so the question is how much. Your AI style co
 | 🎩 | The Delegator | 10B to 40B |
 | 🌊 | The Vibe Coder | 40B and up |
 
+A report about AI alone calls the Pair Programmer **The Co-Pilot** and the Vibe Coder **Pure Vibes**, since there may be no code involved.
+
 ## How it counts
 
 - **Commits** are non-merge commits on any branch, authored in the given year, matched to you by email or name. A commit that appears in several clones or forks is counted once.
@@ -198,6 +229,8 @@ Nearly everyone codes with AI now, so the question is how much. Your AI style co
 - **Lines** skip lock files, build output, vendored code, minified files and source maps.
 - **Languages** are detected by file extension, with GitHub Linguist colors.
 - **AI tokens** add up input, output and cache reads and writes, the way the tools bill them. A reply that a tool logs more than once is counted once, and so is a conversation kept in two places.
+- **Time with AI** is counted in clock hours: an hour counts once if a tool answered you at any point in it, however many tools or sessions were running. Days and streaks come from those hours.
+- **What you used AI for** counts each time Claude Code or Codex read, wrote or edited a file, by the kind of file, and is shown once there are at least 20 such calls. The other four tools don't log files in a way Commitale reads.
 
 ## Contributing
 
@@ -218,6 +251,6 @@ Translations live in [`src/i18n.ts`](src/i18n.ts). Add a language there and to `
 
 <div align="center">
 
-If commitale made you smile, **[give it a ⭐](https://github.com/qry6868/commitale)** so more developers find it.
+If commitale made you smile, **[give it a ⭐](https://github.com/qry6868/commitale)** so more people find it.
 
 </div>

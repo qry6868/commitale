@@ -26,11 +26,22 @@ interface Slide {
 
 export function renderHtml(w: Wrapped, t: Strings, cards: Cards): string {
   // Colour fields and dark data pages take turns, so the story has a rhythm.
-  const slides: Slide[] = (
-    [
+  // A year with no commits is told from AI usage alone: the pages about code are left out.
+  const told: Slide[] = w.aiOnly
+    ? [
+        { body: intro(w, t), kind: 'field' },
+        ...ai(w, t).map((body, i) => ({ body, kind: i === 1 ? 'field' : 'data' }) as Slide),
+        { body: work(w, t), kind: 'field' },
+        { body: heatmap(w, t), kind: 'data' },
+        { body: rhythm(w, t), kind: 'field' },
+        { body: persona(w, t), kind: 'stage' },
+        { body: share(w, t, cards), kind: 'data' },
+      ]
+    : [
       { body: intro(w, t), kind: 'field' },
       { body: commits(w, t), kind: 'data' },
-      ...ai(w, t).map((body, i) => ({ body, kind: i === 0 ? 'field' : 'data' })),
+      ...ai(w, t).map((body, i) => ({ body, kind: i === 0 ? 'field' : 'data' }) as Slide),
+      { body: work(w, t), kind: 'field' },
       { body: lines(w, t), kind: 'data' },
       { body: heatmap(w, t), kind: 'data' },
       { body: rhythm(w, t), kind: 'field' },
@@ -41,8 +52,8 @@ export function renderHtml(w: Wrapped, t: Strings, cards: Cards): string {
       { body: fun(w, t), kind: 'field' },
       { body: persona(w, t), kind: 'stage' },
       { body: share(w, t, cards), kind: 'data' },
-    ] as Slide[]
-  ).filter((s) => Boolean(s.body));
+    ];
+  const slides = told.filter((s) => Boolean(s.body));
 
   const scenes = scenery(w.personas[0], slides.map((s) => s.kind));
   const look = LOOKS[w.personas[0]];
@@ -342,7 +353,54 @@ function fun(w: Wrapped, t: Strings): string {
   return `<div class="kicker" ${reveal(0)}>${esc(t.funTitle)}</div><div class="quirks">${cards}</div>`;
 }
 
-/** Two pages: the headline number with your AI style, then where the tokens went. */
+/** What the AI was put to work on, from the kinds of files it handled. */
+function work(w: Wrapped, t: Strings): string {
+  const kinds = w.ai?.work;
+  if (!kinds?.length) return '';
+  const max = kinds[0].share;
+  const rows = kinds
+    .map((k, i) => `<div class="row" ${reveal(i + 1)}><span>${esc(t.workKinds[k.kind])}</span><b><i style="width:${(k.share / max) * 100}%"></i></b><em>${pct(k.share)}%</em></div>`)
+    .join('');
+  return `<div class="kicker" ${reveal(0)}>${esc(t.workTitle)}</div>
+<h2 ${reveal(0)}>${esc(t.workLeads[kinds[0].kind])}</h2>
+<div class="rows wide langs">${rows}</div>
+<p class="note" ${reveal(kinds.length + 1)}>${esc(t.workNote)}</p>`;
+}
+
+/** About how many tokens one copy of War and Peace comes to: some 587,000 words in English. */
+const NOVEL_TOKENS = 780_000;
+
+/** The AI-only year's headline: the token count as big as the page, over the year's months. */
+function aiMega(a: NonNullable<Wrapped['ai']>, w: Wrapped, t: Strings): string {
+  const max = Math.max(...a.byMonth, 1);
+  const columns = a.byMonth
+    .map((v, m) => {
+      const peak = m === w.peakMonth;
+      return `<div class="col${peak ? ' peak' : ''}" style="--v:${(v / max).toFixed(3)};--i:${m}" title="${esc(t.months[m])} · ${esc(t.tokens(v))} ${esc(t.tokensLabel)}">${peak ? `<b>${esc(t.tokens(v))}</b>` : ''}<i></i><span>${esc(t.months[m])}</span></div>`;
+    })
+    .join('');
+  const big = t.tokens(a.tokens);
+  // How wide the number sets: a CJK character is about two digits, a space under half of one.
+  const n = Math.max(3, Math.round([...big].reduce((sum, ch) => sum + (CJK.test(ch) ? 1.9 : ch === ' ' ? 0.4 : 1), 0)));
+  return `<div class="big mega reveal" style="--d:0;--n:${n}">${esc(big)}</div>
+<div class="split under">
+<div>
+  <h2 ${reveal(1)}>${esc(t.tokensLabel)}</h2>
+  ${deltaTag(change(a.tokens, a.previous?.tokens), a.previous, t, 2)}
+  <p class="sub" ${reveal(2)}>${esc(t.aiSub(a.sessions, a.activeDays))}</p>
+</div>
+<div class="viz compact" ${reveal(3)}>
+  <div class="viz-title">${esc(t.aiMonths)}</div>
+  <div class="cols">${columns}</div>
+  <p class="label">${esc(t.peakMonth(t.months[w.peakMonth]))}</p>
+</div>
+</div>`;
+}
+
+/**
+ * The AI pages. Beside commits, two: the headline number with your AI style, then where
+ * the tokens went. On their own, three: the number, what it amounts to, and where it went.
+ */
 function ai(w: Wrapped, t: Strings): string[] {
   const a = w.ai;
   if (!a) return [];
@@ -354,6 +412,17 @@ function ai(w: Wrapped, t: Strings): string[] {
       .map((r) => `<div class="row"><span>${esc(r.name)}</span><b><i style="width:${(r.tokens / max) * 100}%"></i></b><em>${esc(t.tokens(r.tokens))}</em></div>`)
       .join('');
   };
+  const card = id && style ? `<div class="ai-style" ${reveal(3)}><span class="ai-emoji">${aiArt(id, 'ai-slide')}</span><div class="label">${esc(t.aiStyleIntro)}</div><div class="ai-name">${esc(style.name)}</div><p>${esc(style.desc)}</p></div>` : '';
+  const copies = Math.round(a.tokens / NOVEL_TOKENS);
+  const scale = `<div class="kicker" ${reveal(0)}>${esc(copies >= 2 ? t.scaleTitle : t.aiStyleIntro)}</div>
+<div class="split">
+${copies >= 2 ? `<div>
+  <div class="big" ${reveal(1)}>${esc(t.scaleAbout(fmt(copies)))}</div>
+  <h2 ${reveal(1)}>${esc(t.scaleUnit)}</h2>
+  <p class="sub" ${reveal(2)}>${esc(t.scaleSub)}</p>
+</div>` : ''}
+${card}
+</div>`;
   const headline = `<div class="kicker" ${reveal(0)}>${esc(t.aiTitle)}</div>
 <div class="split">
 <div>
@@ -372,10 +441,10 @@ ${id && style ? `<div class="ai-style" ${reveal(3)}><span class="ai-emoji">${aiA
   <div><div class="viz-title">${esc(t.aiTools)}</div><div class="rows ai">${rows(a.tools.slice(0, 5))}</div></div>
   ${models}
 </div>
-<p class="sub" ${reveal(2)}>${esc(t.aiBusiest(t.date(a.busiestDay.date), t.tokens(a.busiestDay.tokens)))} ${esc(t.aiPerCommit(t.tokens(Math.round(a.tokens / w.commits))))}</p>
+<p class="sub" ${reveal(2)}>${esc(t.aiBusiest(t.date(a.busiestDay.date), t.tokens(a.busiestDay.tokens)))}${w.commits > 0 ? ` ${esc(t.aiPerCommit(t.tokens(Math.round(a.tokens / w.commits))))}` : ''}</p>
 ${a.cacheRead > 0 ? `<p class="sub" ${reveal(3)}>${esc(t.aiCache(pct(a.cacheRead / a.tokens)))}</p>` : ''}
 <p class="note" ${reveal(4)}>${esc(t.aiNote)}</p>`;
-  return [headline, breakdown];
+  return w.aiOnly ? [aiMega(a, w, t), scale, breakdown] : [headline, breakdown];
 }
 
 function persona(w: Wrapped, t: Strings): string {
@@ -442,7 +511,7 @@ function share(w: Wrapped, t: Strings, cards: Cards): string {
     <button data-action="svg" class="ghost">${esc(t.downloadSvg)}</button>
   </div>
   <p class="label said" role="status" hidden>${esc(t.pasteHint)}</p>
-  <p class="label readme" ${reveal(4)}>${esc(t.readmeHint)} <code>![commitale ${w.year}](./${file})</code></p>
+  ${w.aiOnly ? '' : `<p class="label readme" ${reveal(4)}>${esc(t.readmeHint)} <code>![commitale ${w.year}](./${file})</code></p>`}
   <p class="footer" ${reveal(5)}>${esc(t.footer)}</p>
 </div>
 </div>`;
@@ -614,7 +683,7 @@ code{display:inline-block;margin-top:8px;padding:8px 12px;border-radius:10px;bac
 .col{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:190px}
 .col i{width:min(22px,100%);height:calc(var(--v) * 150px);min-height:2px;border-radius:3px 3px 0 0;background:var(--bar);transform-origin:bottom}
 .col.peak i{background:var(--hi)}
-.col b{font-family:var(--display);font-size:13px;font-weight:800;margin-bottom:6px}
+.col b{font-family:var(--display);font-size:13px;font-weight:800;margin-bottom:6px;white-space:nowrap}
 .col span{margin-top:8px;font-size:11px;color:var(--muted);white-space:nowrap}
 .in .col i{animation:grow .7s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(450ms + var(--i) * 45ms)}
 .ratio{display:flex;gap:2px;height:28px}

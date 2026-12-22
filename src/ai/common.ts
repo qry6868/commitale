@@ -10,6 +10,9 @@ export interface Usage {
   session: string;
   /** Local calendar date, YYYY-MM-DD. */
   date: string;
+  /** Local hour of the day, 0 to 23, and minute. */
+  hour: number;
+  minute: number;
   model: string;
   input: number;
   output: number;
@@ -57,6 +60,13 @@ export function text(v: unknown): string | undefined {
 export function modelName(model: unknown): string {
   if (typeof model !== 'string' || !model || model.startsWith('<')) return 'unknown';
   return model.replace(/-\d{8}$/, '');
+}
+
+/** The date and time of day on this machine's clock, for a `Usage`. */
+export function localClock(when: string | number): Pick<Usage, 'date' | 'hour' | 'minute'> {
+  const d = new Date(when);
+  if (Number.isNaN(d.getTime())) return { date: '0000-00-00', hour: 0, minute: 0 };
+  return { date: localDate(when), hour: d.getHours(), minute: d.getMinutes() };
 }
 
 /** The calendar date on this machine's clock, matching what the user lived through. */

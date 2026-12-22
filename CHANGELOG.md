@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.0
+
+**For everyone who works with AI, not only people who write code.** See a [sample report told from AI usage alone](https://qry6868.github.io/commitale/ai.html).
+
+- **No commits? No git? You still get a report.** When Commitale finds no commits of yours, it tells the year from your AI tools instead: the tokens you went through month by month, about how many copies of *War and Peace* that comes to, when you work with AI, your longest run of days and your latest night. Before, it stopped with "no git repositories found". `--ai-only` asks for this report even when you have commits.
+- **A personality from your time with AI.** In that report the Night Owl, Early Bird, Weekend Warrior, Marathoner and Professional are earned from the hours you spent with AI, with the same looks, music, posters and share cards. The words change with it: "My 2026 with AI", days with AI, and AI styles called the Co-Pilot and Pure Vibes.
+- **New page, "What you used AI for"**, in every report: code, writing, data, video and audio, or images, from the kinds of files Claude Code and Codex handled for you. Only each file's extension is read; its name and path are thrown away at once. Shown once there are at least 20 such calls.
+- **Time with AI is now measured**, in clock hours, for all six tools, which is what the AI-only report's heatmap, rhythm and personality are built on.
+- The words no longer assume you code: "Your year with AI" instead of "Your AI pair-programming year", and "AI tokens" instead of "AI coding tokens".
+- git is no longer required to run Commitale; it is needed only for the parts about your commits.
+- The privacy note says what is read now: usage counts, timestamps, model names and file types, and never prompts, replies, code or file names.
+
 ## 0.4.0
 
 **[See it live](https://qry6868.github.io/commitale/)**, or browse [every personality and its look](https://qry6868.github.io/commitale/personalities.html).

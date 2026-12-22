@@ -56,8 +56,13 @@ export interface Wrapped {
   /** The quirkiest things about the year, most remarkable first; empty when nothing stands out. */
   funFacts: FunFact[];
   personas: PersonaId[];
-  /** AI coding tool usage, when Claude Code or Codex logs exist on this machine. */
+  /** AI tool usage, when a tool's logs exist on this machine. */
   ai?: AiStats;
+  /**
+   * A year told from AI usage alone, with no commits: see aiYear(). `daily`, `byHour`,
+   * `byWeekday` and the busiest day then count hours of AI use, and `byMonth` tokens.
+   */
+  aiOnly?: true;
   /** The year before, for comparisons; absent when there were no commits then. `partial` = only up
    *  to the same date, because this year is still in progress. */
   previous?: { year: number; commits: number; added: number; activeDays: number; longestStreak: number; partial: boolean };
@@ -341,6 +346,67 @@ export function computeStats(input: Commit[], opts: StatsOptions): Wrapped {
   if (personas.length === 0) personas.push('builder');
   wrapped.personas = personas;
 
+  return wrapped;
+}
+
+/** Fewer hours of AI use than this in the year, and the personalities that rest on a share of them aren't given. */
+export const MIN_AI_HOURS = 20;
+
+/**
+ * A year told from AI tool usage alone, for someone with no commits: not everyone who
+ * works with these tools writes code, or keeps it in git. Time is counted in clock hours
+ * of use, and the personalities that are about when you work are earned the same way.
+ */
+export function aiYear(ai: AiStats, opts: { year: number; name: string }): Wrapped {
+  const dates = Object.keys(ai.daily).sort();
+  const busiest = dates.reduce((best, d) => (ai.daily[d] > ai.daily[best] ? d : best), dates[0]);
+  const hours = ai.hours || 1;
+  const hoursIn = (from: number, to: number): number => ai.byHour.reduce((s, v, h) => s + (inRange(h, from, to) ? v : 0), 0);
+  const none: Moment = { date: dates[0], time: '', subject: '', repo: '' };
+  const wrapped: Wrapped = {
+    year: opts.year,
+    name: opts.name,
+    aiOnly: true,
+    commits: 0,
+    repos: 0,
+    activeDays: ai.activeDays,
+    daysInYear: isLeap(opts.year) ? 366 : 365,
+    added: 0,
+    deleted: 0,
+    daily: ai.daily,
+    byMonth: ai.byMonth,
+    byWeekday: ai.byWeekday,
+    byHour: ai.byHour,
+    longestStreak: ai.longestStreak,
+    busiestDay: { date: busiest, commits: ai.daily[busiest] },
+    peakHour: argmax(ai.byHour),
+    peakWeekday: argmax(ai.byWeekday),
+    peakMonth: argmax(ai.byMonth),
+    weekendShare: (ai.byWeekday[0] + ai.byWeekday[6]) / hours,
+    nightShare: hoursIn(22, 5) / hours,
+    languages: [],
+    topRepos: [],
+    words: [],
+    commitTypes: [],
+    fixCommits: 0,
+    avgMessageLength: 0,
+    firstCommit: none,
+    lastCommit: none,
+    latestNight: ai.latestNight && { ...none, ...ai.latestNight },
+    biggestCommit: { ...none, lines: 0 },
+    funFacts: [],
+    personas: [],
+    ai,
+  };
+  const enough = ai.hours >= MIN_AI_HOURS;
+  const personas: PersonaId[] = [];
+  if (enough && wrapped.nightShare >= 0.3) personas.push('nightOwl');
+  if (enough && hoursIn(5, 9) / hours >= 0.25) personas.push('earlyBird');
+  if (enough && wrapped.weekendShare >= 0.35) personas.push('weekendWarrior');
+  if (ai.longestStreak.days >= 21) personas.push('marathoner');
+  if (enough && ai.officeHours / hours >= 0.7) personas.push('nineToFive');
+  if (personas.length === 0) personas.push('builder');
+  wrapped.personas = personas;
   return wrapped;
 }
 

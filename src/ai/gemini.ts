@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
-import { lines, localDate, modelName, num, parse, text, type Usage } from './common.ts';
+import { lines, localClock, modelName, num, parse, text, type Usage } from './common.ts';
 
 /**
  * Gemini CLI records each chat under `tmp/<project>/chats/`: older versions as one JSON
@@ -78,6 +78,6 @@ export async function readGemini(file: string, out: Usage[], seen: Set<string>):
     const key = `gemini:${session}:${id}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    out.push({ tool: 'Gemini CLI', session, date: localDate(when), model: modelName(reply.model), ...counts });
+    out.push({ tool: 'Gemini CLI', session, ...localClock(when), model: modelName(reply.model), ...counts });
   }
 }

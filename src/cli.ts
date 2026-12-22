@@ -1,29 +1,30 @@
 #!/usr/bin/env node
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
+import { homedir, userInfo } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { aiStyle, hasAiSources, readAiUsage } from './ai.ts';
+import { aiStyle, hasAiSources, readAiUsage, type AiStats } from './ai.ts';
 import type { Skipped } from './ai/common.ts';
 import { gitConfig, hasGit, readCommits, repoRoot } from './git.ts';
-import { detectLang, strings, type Lang, type Strings } from './i18n.ts';
+import { detectLang, strings, stringsFor, type Lang, type Strings } from './i18n.ts';
 import { renderCard } from './render/card.ts';
 import { renderPoster } from './render/poster.ts';
 import { renderHtml } from './render/html.ts';
 import { renderTerminal } from './render/terminal.ts';
 import { expandHome, findRepos, searchRoots, withCurrent } from './scan.ts';
-import { computeStats } from './stats.ts';
+import { aiYear, computeStats, type Wrapped } from './stats.ts';
 import type { Commit } from './types.ts';
 
 const HELP = `
-  commitale: your year in code
+  commitale: your year in code, and with AI
 
   Usage
     npx commitale [folders...]
 
   Finds your git repositories and builds a year-in-review report from your
-  commits. Everything runs locally; nothing is uploaded.
+  commits and your AI tools' usage. No commits? The report is about your year
+  with AI instead. Everything runs locally; nothing is uploaded.
 
   With no folders, it finds every repository in your home folder (and on
   your other drives on Windows), wherever you run it from. Name a folder to
@@ -41,9 +42,11 @@ const HELP = `
         --anonymize        Hide repo names and commit messages
         --json             Print the stats as JSON and write nothing
         --no-open          Don't open the report in a browser
-        --no-ai            Skip the AI usage page (token counts from Claude Code,
-                           Codex, DeepSeek Harness, Antigravity, Gemini CLI and
-                           WorkBuddy; prompts and code are never read)
+        --no-ai            Skip the AI pages (token counts and file types from
+                           Claude Code, Codex, DeepSeek Harness, Antigravity,
+                           Gemini CLI and WorkBuddy; prompts, file names and
+                           contents are never read)
+        --ai-only          Leave git out: a report on your year with AI tools
     -h, --help             Show this help
     -v, --version          Show the version
 
@@ -70,6 +73,7 @@ async function main(): Promise<number> {
       json: { type: 'boolean' },
       'no-open': { type: 'boolean' },
       'no-ai': { type: 'boolean' },
+      'ai-only': { type: 'boolean' },
       help: { type: 'boolean', short: 'h' },
       version: { type: 'boolean', short: 'v' },
     },
@@ -92,10 +96,14 @@ async function main(): Promise<number> {
   if (!Number.isInteger(depth) || depth < 0) return fail(`Invalid --depth: ${values.depth}`);
   const lang: Lang = values.lang === 'zh' || values.lang === 'en' ? values.lang : detectLang();
   const t = strings(lang);
-  if (!(await hasGit())) return fail(t.noGit);
+  // Without git, or without commits, the year can still be told from AI usage.
+  const git = !values['ai-only'] && (await hasGit());
+  if (!git && !values['ai-only'] && positionals.length > 0) return fail(t.noGit);
 
-  let repos: string[];
-  if (positionals.length > 0) {
+  let repos: string[] = [];
+  if (!git) {
+    // Nothing to search.
+  } else if (positionals.length > 0) {
     const roots = positionals.map(expandHome);
     repos = await findRepos(roots, depth);
     if (repos.length === 0) {
@@ -106,10 +114,9 @@ async function main(): Promise<number> {
     if (repos.length === 0) return fail(t.noRepos(roots.map((r) => resolve(r)).join(', ')));
   } else {
     repos = await findDefaultRepos(depth, t);
-    if (repos.length === 0) return fail(t.noReposAnywhere);
   }
 
-  const reading = progressLine(t.scanning(repos.length), repos.length);
+  const reading = repos.length > 0 ? progressLine(t.scanning(repos.length), repos.length) : { tick: () => {}, end: () => {} };
   const slow: string[] = [];
   const seen = new Set<string>();
   const all: Commit[] = [];
@@ -135,7 +142,7 @@ async function main(): Promise<number> {
 
   const allAuthors = Boolean(values['all-authors']);
   const ids = new Set((values.author ?? []).map((a) => a.toLowerCase()));
-  const globalName = await gitConfig('user.name');
+  const globalName = git ? await gitConfig('user.name') : undefined;
   if (!allAuthors && ids.size === 0) {
     const perRepo = await mapLimit(repos, 8, async (repo) => [await gitConfig('user.email', repo), await gitConfig('user.name', repo)]);
     for (const id of [await gitConfig('user.email'), globalName, ...perRepo.flat()]) if (id) ids.add(id.toLowerCase());
@@ -151,7 +158,31 @@ async function main(): Promise<number> {
     (c) => c.date.startsWith(`${year - 1}-`) && (!partial || c.date <= cutoff) && isMine(c),
   );
 
-  if (mine.length === 0) {
+  const readAi = async (): Promise<AiStats | undefined> => {
+    if (values['no-ai'] || !hasAiSources()) return undefined;
+    let line: ReturnType<typeof progressLine> | undefined;
+    const skipped = new Set<Skipped>();
+    const ai = await readAiUsage({
+      skipped: (why) => skipped.add(why),
+      year,
+      cutoff: partial ? cutoff : undefined,
+      progress: (total) => {
+        line ??= progressLine(t.readingAi, total);
+        line.tick();
+      },
+    });
+    line?.end();
+    for (const why of skipped) console.error(t.aiSkipped[why]);
+    return ai;
+  };
+
+  // No commits of yours: the year with AI tools, when there was one.
+  const ai = mine.length === 0 ? await readAi() : undefined;
+  if (mine.length === 0 && !ai) {
+    if (!git) return fail(values['ai-only'] ? t.nothingFound : t.noGit);
+    if (repos.length === 0) return fail(values['no-ai'] ? t.noReposAnywhere : t.nothingFound);
+  }
+  if (mine.length === 0 && repos.length > 0) {
     console.error(t.noCommits(year, ids.size ? [...ids].join(', ') : '?'));
     if (thisYear.length > 0) {
       const counts = new Map<string, number>();
@@ -165,9 +196,19 @@ async function main(): Promise<number> {
       }
       console.error(`\n${t.tryAuthor}`);
     }
-    return 1;
+    if (!ai) return 1;
   }
 
+  let wrapped: Wrapped;
+  if (ai) {
+    console.error(t.aiOnlyNote);
+    wrapped = aiYear(ai, { year, name: values.name ?? globalName ?? userInfo().username });
+    ai.style = aiStyle(wrapped);
+  } else {
+    wrapped = await withCommits();
+  }
+
+  async function withCommits(): Promise<Wrapped> {
   const name =
     values.name ??
     (allAuthors ? basename(resolve(expandHome(positionals[0] ?? '.'))) : (globalName ?? mine[mine.length - 1].authorName));
@@ -184,22 +225,13 @@ async function main(): Promise<number> {
     };
   }
 
-  if (!values['no-ai'] && hasAiSources()) {
-    let line: ReturnType<typeof progressLine> | undefined;
-    const skipped = new Set<Skipped>();
-    wrapped.ai = await readAiUsage({
-      skipped: (why) => skipped.add(why),
-      year,
-      cutoff: partial ? cutoff : undefined,
-      progress: (total) => {
-        line ??= progressLine(t.readingAi, total);
-        line.tick();
-      },
-    });
-    line?.end();
-    for (const why of skipped) console.error(t.aiSkipped[why]);
-    if (wrapped.ai) wrapped.ai.style = aiStyle(wrapped);
+  wrapped.ai = await readAi();
+  if (wrapped.ai) wrapped.ai.style = aiStyle(wrapped);
+  return wrapped;
   }
+
+  // An AI-only year has its own wording: hours with AI where the report spoke of commits.
+  const words = stringsFor(lang, wrapped);
 
   if (values.json) {
     console.log(JSON.stringify(wrapped, null, 2));
@@ -209,9 +241,9 @@ async function main(): Promise<number> {
   const outDir = resolve(values.out ?? '.');
   mkdirSync(outDir, { recursive: true });
   const each = (render: typeof renderCard) => ({
-    wide: render(wrapped, t, 'wide'),
-    square: render(wrapped, t, 'square'),
-    story: render(wrapped, t, 'story'),
+    wide: render(wrapped, words, 'wide'),
+    square: render(wrapped, words, 'square'),
+    story: render(wrapped, words, 'story'),
   });
   const cards = { poster: each(renderPoster), data: each(renderCard) };
   const files = {
@@ -219,9 +251,9 @@ async function main(): Promise<number> {
     svg: join(outDir, `commitale-${year}.svg`),
   };
   // The file on disk is the stats card (it reads well in a README) and stands alone, font included.
-  writeFileSync(files.svg, renderCard(wrapped, t, 'wide', { embedFont: true }));
-  writeFileSync(files.html, renderHtml(wrapped, t, cards));
-  console.log(renderTerminal(wrapped, t, files));
+  writeFileSync(files.svg, renderCard(wrapped, words, 'wide', { embedFont: true }));
+  writeFileSync(files.html, renderHtml(wrapped, words, cards));
+  console.log(renderTerminal(wrapped, words, files));
 
   if (!values['no-open'] && !process.env.CI && process.stdout.isTTY) openInBrowser(files.html);
   return 0;

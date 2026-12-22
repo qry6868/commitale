@@ -3,7 +3,8 @@
  * Chinese (zh.html), each with a small badge saying it's sample data and how to get
  * your own; a page of every personality and AI style (personalities.html,
  * zh-personalities.html); and a sample report for each personality, from a year of demo
- * history that earns it, so every look can be seen (sample-<id>.html, zh-sample-<id>.html); and the
+ * history that earns it, so every look can be seen (sample-<id>.html, zh-sample-<id>.html); the
+ * report of someone who doesn't code, told from AI usage alone (ai.html, zh-ai.html); and the
  * promo film in a player (film.html, zh-film.html). GitHub Pages serves it;
  * see .github/workflows/pages.yml.
  *
@@ -26,8 +27,8 @@ const REPO = 'https://github.com/qry6868/commitale';
 const SITE = 'https://qry6868.github.io/commitale/';
 
 const PREVIEW = {
-  en: { title: 'Commitale: your year in code, told as a story', description: 'A Spotify Wrapped-style report for your git history, drawn in your coding personality\'s own style. See a sample, then run npx commitale on yours.' },
-  zh: { title: 'Commitale：把你这一年的代码讲成一个故事', description: '类似 Spotify Wrapped 的 git 年度报告，用你的编程人格专属的风格画出来。先看示例，再用 npx commitale 生成你自己的。' },
+  en: { title: 'Commitale: your year in code and with AI, told as a story', description: 'A Spotify Wrapped-style report for your git history and your AI tools, drawn in your coding personality\'s own style. See a sample, then run npx commitale on yours.' },
+  zh: { title: 'Commitale：把你这一年写的代码、用的 AI 讲成一个故事', description: '类似 Spotify Wrapped 的 git 和 AI 年度报告，用你的编程人格专属的风格画出来。先看示例，再用 npx commitale 生成你自己的。' },
 };
 
 /** What link previews show: the title, a line about the project, and the poster. */
@@ -53,6 +54,9 @@ const PAGES = [
   { lang: 'en', file: 'index.html', gallery: 'personalities.html', note: 'Sample data. Get your own:', all: 'All personalities &amp; styles', other: { href: 'zh.html', label: '中文' } },
   { lang: 'zh', file: 'zh.html', gallery: 'zh-personalities.html', note: '示例数据。生成你自己的：', all: '全部人格和风格', other: { href: './', label: 'English' } },
 ] as const;
+
+/** The report of someone who doesn't code: their year with AI tools, with no commits in it. */
+const aiFile = (lang: 'en' | 'zh'): string => (lang === 'zh' ? 'zh-ai.html' : 'ai.html');
 
 /** A page the badge goes on: the demo reports, or a sample, whose other language is its own twin. */
 type Page = Omit<(typeof PAGES)[number], 'file' | 'other'> & { other: { href: string; label: string } };
@@ -85,6 +89,19 @@ for (const page of PAGES) {
   if (!report) throw new Error(`No report in ${tmp}`);
   const html = readFileSync(join(tmp, report), 'utf8').replace('</body>', `${badge(page)}</body>`).replace('</head>', preview(page.lang, page.file));
   writeFileSync(join(out, page.file), html);
+  const aiTmp = mkdtempSync(join(tmpdir(), 'commitale-site-ai-'));
+  const ai = spawnSync(process.execPath, [join(root, 'scripts', 'demo.ts'), '--ai-only', '--lang', page.lang, '--out', aiTmp, '--no-open'], { stdio: ['ignore', 'ignore', 'inherit'] });
+  if (ai.status !== 0) process.exit(ai.status ?? 1);
+  const aiReport = readdirSync(aiTmp).find((f) => f.endsWith('.html'));
+  if (!aiReport) throw new Error(`No report in ${aiTmp}`);
+  const twin = PAGES.find((p) => p !== page)!;
+  writeFileSync(
+    join(out, aiFile(page.lang)),
+    readFileSync(join(aiTmp, aiReport), 'utf8')
+      .replace('</body>', `${badge({ ...page, other: { href: aiFile(twin.lang), label: page.other.label } })}</body>`)
+      .replace('</head>', preview(page.lang, aiFile(page.lang))),
+  );
+  rmSync(aiTmp, { recursive: true, force: true });
   writeFileSync(join(out, page.gallery), renderGallery(page.lang, REPO).replace('</head>', preview(page.lang, page.gallery)));
   copyFileSync(join(root, 'assets', `og-${page.lang}.png`), join(out, `og-${page.lang}.png`));
   writeFileSync(join(out, filmFile(page.lang)), renderFilmPage(page.lang, REPO).replace('</head>', preview(page.lang, filmFile(page.lang))));
@@ -113,4 +130,4 @@ for (const id of PERSONAS) {
     writeFileSync(join(out, sampleFile(page.lang, id)), html);
   }
 }
-console.log(`Wrote ${PAGES.flatMap((p) => [`site/${p.file}`, `site/${p.gallery}`, `site/${filmFile(p.lang)}`]).join(', ')}, and a sample report for each of ${PERSONAS.length} personalities in each language`);
+console.log(`Wrote ${PAGES.flatMap((p) => [`site/${p.file}`, `site/${aiFile(p.lang)}`, `site/${p.gallery}`, `site/${filmFile(p.lang)}`]).join(', ')}, and a sample report for each of ${PERSONAS.length} personalities in each language`);

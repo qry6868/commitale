@@ -91,6 +91,16 @@ interface Content {
  * of the things that make it theirs, and a row of headline numbers. It is drawn in the
  * personality's look, like the report, so no two personalities' posters look alike.
  */
+/** An AI-only year's lists: what the AI was used for when that is known, and the tools. */
+function aiLists(w: Wrapped, t: Strings): { title: string; items: { name: string; share: number }[] }[] {
+  const ai = w.ai!;
+  const shares = (rows: { name: string; tokens: number }[]) => rows.slice(0, 5).map((row) => ({ name: row.name, share: row.tokens / ai.tokens }));
+  const tools = { title: t.myTools, items: shares(ai.tools) };
+  return ai.work?.length
+    ? [{ title: t.myWork, items: ai.work.map((k) => ({ name: t.workKinds[k.kind], share: k.share })) }, tools]
+    : [tools, { title: t.aiModels, items: shares(ai.models) }];
+}
+
 export function renderPoster(w: Wrapped, t: Strings, format: CardFormat = 'wide', options: CardOptions = {}): string {
   const [W, H] = CARD_SIZES[format];
   const paint = paintFor(w.personas[0]);
@@ -104,7 +114,7 @@ export function renderPoster(w: Wrapped, t: Strings, format: CardFormat = 'wide'
     figure: t.figures[w.personas[0]](w),
     punchline: t.punchlines[w.personas[0]](w),
     ai: styleId ? { id: styleId, name: t.aiStyles[styleId].name } : undefined,
-    lists: [
+    lists: (w.aiOnly ? aiLists(w, t) : [
       {
         title: t.cardTypes,
         items: w.commitTypes
@@ -113,8 +123,13 @@ export function renderPoster(w: Wrapped, t: Strings, format: CardFormat = 'wide'
           .map((k) => ({ name: t.types[k.type], share: k.count / w.commits })),
       },
       { title: t.topLanguages, items: w.languages.slice(0, 5) },
-    ].filter((list) => list.items.length > 0),
-    stats: [
+    ]).filter((list) => list.items.length > 0),
+    stats: w.aiOnly ? [
+      [t.tokens(w.ai!.tokens), t.cardTokens],
+      [fmt(w.activeDays), t.cardDays],
+      [fmt(w.longestStreak.days), t.cardStreak],
+      latest as [string, string],
+    ] : [
       [w.commits >= 100_000 ? compact(w.commits) : fmt(w.commits), t.cardCommits],
       w.ai ? [t.tokens(w.ai.tokens), t.cardTokens] : [compact(w.added), t.cardAdded],
       [fmt(w.longestStreak.days), t.cardStreak],

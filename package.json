@@ -1,7 +1,7 @@
 {
   "name": "commitale",
-  "version": "0.4.0",
-  "description": "Your year in code, told as a story. A Spotify Wrapped-style report for your git history. 100% local, zero dependencies.",
+  "version": "0.5.0",
+  "description": "Your year in code and with AI, told as a story. A Spotify Wrapped-style report for your git history and your AI tools. 100% local, zero dependencies.",
   "type": "module",
   "bin": {
     "commitale": "dist/cli.js"

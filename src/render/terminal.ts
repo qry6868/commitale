@@ -26,10 +26,12 @@ export function renderTerminal(w: Wrapped, t: Strings, files?: { html: string; s
 
   line(`${accent('✦')} ${bold(`commitale ${w.year}`)}  ${dim('·')}  ${w.name}`);
   line();
-  const growth = change(w.commits, w.previous?.commits);
-  const vs = growth === undefined || !w.previous ? '' : `  ${(growth >= 0 ? plus : minus)(t.vsYear(growth, w.previous.year, w.previous.partial))}`;
-  line(`${bold(fmt(w.commits))} ${t.commitsLabel(w.commits)}  ${dim('·')}  ${t.commitsSub(w.repos, w.activeDays)}${vs}`);
-  line(`${plus(`+${fmt(w.added)}`)}  ${minus(`−${fmt(w.deleted)}`)}`);
+  if (!w.aiOnly) {
+    const growth = change(w.commits, w.previous?.commits);
+    const vs = growth === undefined || !w.previous ? '' : `  ${(growth >= 0 ? plus : minus)(t.vsYear(growth, w.previous.year, w.previous.partial))}`;
+    line(`${bold(fmt(w.commits))} ${t.commitsLabel(w.commits)}  ${dim('·')}  ${t.commitsSub(w.repos, w.activeDays)}${vs}`);
+    line(`${plus(`+${fmt(w.added)}`)}  ${minus(`−${fmt(w.deleted)}`)}`);
+  }
   if (w.ai) {
     const share = (tokens: number): string => `${pct(tokens / w.ai!.tokens)}%`;
     const rest = w.ai.tools.slice(3).reduce((sum, x) => sum + x.tokens, 0);

@@ -2,6 +2,7 @@ import { compact, fmt, pct } from './format.ts';
 import type { Skipped } from './ai/common.ts';
 import { PROJECT_LINK } from './render/qr.ts';
 import type { AiStyleId } from './ai.ts';
+import type { WorkKind } from './ai/work.ts';
 import type { CommitType, FunFact, Holiday, PersonaId, Wrapped } from './stats.ts';
 
 export type Lang = 'en' | 'zh';
@@ -153,6 +154,25 @@ export interface Strings {
   figures: Record<PersonaId, (w: Wrapped) => [value: string, label: string]>;
   /** The label under the token count on an AI style's badge. */
   tokensFigure: string;
+
+  /** Titles for the lists on an AI-only poster and card. */
+  myTools: string;
+  aiMonths: string;
+  cardSessions: string;
+  /** What the AI was used for, from the kinds of files it handled. */
+  workTitle: string;
+  /** The same, in the first person, for a poster. */
+  myWork: string;
+  workKinds: Record<WorkKind, string>;
+  workLeads: Record<WorkKind, string>;
+  workNote: string;
+  /** A year's tokens as so many copies of a very long novel. */
+  scaleTitle: string;
+  scaleAbout: (n: string) => string;
+  scaleUnit: string;
+  scaleSub: string;
+  aiOnlyNote: string;
+  nothingFound: string;
 }
 
 const activeLanguages = (w: Wrapped): number => w.languages.filter((l) => l.share >= 0.05).length;
@@ -283,15 +303,15 @@ const en: Strings = {
 
   tokens: (n) => compact(n),
   tokensLabel: 'tokens',
-  aiTitle: 'Your AI pair-programming year',
+  aiTitle: 'Your year with AI',
   aiSub: (sessions, days) => `across ${fmt(sessions)} ${sessions === 1 ? 'session' : 'sessions'}, on ${fmt(days)} ${days === 1 ? 'day' : 'days'}`,
   aiTools: 'By tool',
   aiModels: 'Top models',
   aiBusiest: (date, tokens) => `Your biggest AI day was ${date}: ${tokens} tokens.`,
   aiPerCommit: (tokens) => `That's about ${tokens} tokens per commit.`,
-  aiNote: 'Includes cached tokens. Read on your machine from usage counts only, never your prompts or code.',
-  cardTokens: 'AI coding tokens',
-  readingAi: 'Reading usage counts from your AI coding tools’ logs…',
+  aiNote: 'Includes cached tokens. Read on your machine from usage counts and file types only, never your prompts, file names or contents.',
+  cardTokens: 'AI tokens',
+  readingAi: 'Reading usage counts from your AI tools’ logs…',
   aiSkipped: {
     zstd: 'DeepSeek Harness logs are compressed, and reading them needs Node.js 22.15 or newer. They were left out of your AI numbers.',
     sqlite: 'Antigravity keeps its usage in databases, and reading them needs Node.js 22.5 or newer. They were left out of your AI numbers.',
@@ -339,6 +359,20 @@ const en: Strings = {
   noCommits: (year, who) => `No commits by ${who} in ${year}.`,
   foundAuthors: 'Authors found in these repos:',
   tryAuthor: 'Pick yours with --author <email>, or use --all-authors for a team report.',
+  myTools: 'My AI tools',
+  aiMonths: 'Tokens by month',
+  cardSessions: 'AI sessions',
+  workTitle: 'What you used AI for',
+  myWork: 'What I use AI for',
+  workKinds: { code: 'Code', writing: 'Writing', data: 'Data', media: 'Video and audio', design: 'Images' },
+  workLeads: { code: 'Mostly code.', writing: 'Mostly writing.', data: 'Mostly data.', media: 'Mostly video and audio.', design: 'Mostly images and design.' },
+  workNote: 'From the kinds of files Claude Code and Codex handled for you. Only file extensions are read, never names or contents.',
+  scaleTitle: 'That is a lot of words',
+  scaleAbout: (n) => `≈ ${n}`,
+  scaleUnit: 'copies of War and Peace',
+  scaleSub: 'At about 780,000 tokens a copy. Most of it is the AI rereading your conversation at every step.',
+  aiOnlyNote: 'No commits of yours were found, so this report is about your year with AI tools.',
+  nothingFound: 'Nothing to report yet: no git repositories and no AI tool logs were found on this machine. If your projects are somewhere unusual, name the folder, e.g. npx commitale D:\\projects',
   youAre: 'You are',
   report: 'Report',
   card: 'Share card',
@@ -510,15 +544,15 @@ const zh: Strings = {
 
   tokens: (n) => zhNumber(n),
   tokensLabel: 'token',
-  aiTitle: '你的 AI 编程年',
-  aiSub: (sessions, days) => `共 ${fmt(sessions)} 个会话，${fmt(days)} 天在和 AI 结对编程`,
+  aiTitle: '你和 AI 的这一年',
+  aiSub: (sessions, days) => `共 ${fmt(sessions)} 个会话，${fmt(days)} 天在和 AI 一起做事`,
   aiTools: '按工具',
   aiModels: '最常用的模型',
   aiBusiest: (date, tokens) => `用 AI 最多的一天是 ${date}，消耗了 ${tokens} token。`,
   aiPerCommit: (tokens) => `平均每次提交消耗约 ${tokens} token。`,
-  aiNote: '包含缓存 token。只在你的电脑上读取用量数字，不读取你的提示词和代码。',
-  cardTokens: 'AI Coding token',
-  readingAi: '正在读取 AI 编程工具记录中的用量数字……',
+  aiNote: '包含缓存 token。只在你的电脑上读取用量数字和文件类型，不读取提示词、文件名和内容。',
+  cardTokens: 'AI token',
+  readingAi: '正在读取 AI 工具记录中的用量数字……',
   aiSkipped: {
     zstd: 'DeepSeek Harness 的记录是压缩过的，需要 Node.js 22.15 或更新的版本才能读取，这次没有计入 AI 用量。',
     sqlite: 'Antigravity 的用量存在数据库里，需要 Node.js 22.5 或更新的版本才能读取，这次没有计入 AI 用量。',
@@ -564,6 +598,20 @@ const zh: Strings = {
   noCommits: (year, who) => `${year} 年没有找到 ${who} 的提交。`,
   foundAuthors: '这些仓库里的作者：',
   tryAuthor: '用 --author <邮箱> 指定你自己，或用 --all-authors 生成团队报告。',
+  myTools: '我用的 AI 工具',
+  aiMonths: '每月 token',
+  cardSessions: '个 AI 会话',
+  workTitle: '你用 AI 做了什么',
+  myWork: '我用 AI 做什么',
+  workKinds: { code: '写代码', writing: '写文档', data: '处理数据', media: '音视频', design: '图片和设计' },
+  workLeads: { code: '主要在写代码。', writing: '主要在写文档。', data: '主要在处理数据。', media: '主要在做音视频。', design: '主要在做图片和设计。' },
+  workNote: '根据 Claude Code 和 Codex 帮你处理过的文件类型统计。只读取扩展名，不读文件名和内容。',
+  scaleTitle: '这是多少字',
+  scaleAbout: (n) => `≈ ${n}`,
+  scaleUnit: '部《战争与和平》',
+  scaleSub: '按一部约 78 万 token 估算。其中大部分是 AI 每走一步都重读一遍你们的对话。',
+  aiOnlyNote: '没有找到你的 git 提交，这份报告讲的是你和 AI 工具的这一年。',
+  nothingFound: '暂时没有可以总结的内容：这台电脑上没有找到 git 仓库，也没有找到 AI 工具的记录。如果项目放在不常见的位置，请指定目录，例如 npx commitale D:\\projects',
   youAre: '你是',
   report: '报告',
   card: '分享卡片',
@@ -640,6 +688,135 @@ const zh: Strings = {
     },
   },
 };
+
+const hoursWith = (w: Wrapped): number => w.ai?.hours || 1;
+const morningHours = (w: Wrapped): number => w.byHour.slice(5, 9).reduce((a, b) => a + b, 0) / hoursWith(w);
+
+/**
+ * The words for a year told from AI usage alone (see aiYear() in stats.ts): wherever the
+ * report spoke of commits, it speaks of time spent with AI, in hours and days.
+ */
+const AI_ONLY: Record<Lang, (t: Strings) => Partial<Strings>> = {
+  en: (t) => ({
+    hello: (name, year) => `${name}, here's your ${year} with AI`,
+    teaser: (w) =>
+      [
+        `${w.activeDays === 1 ? '1 day' : `${fmt(w.activeDays)} days`} with AI.`,
+        w.longestStreak.days >= 3 ? `A ${fmt(w.longestStreak.days)}-day streak.` : '',
+        w.latestNight ? `One night that ran to ${w.latestNight.time}.` : '',
+      ]
+        .filter(Boolean)
+        .join(' '),
+    guessQuestion: 'Take a guess: when do you use AI the most?',
+    busiest: 'Longest day',
+    commitsN: (n) => `${fmt(n)} ${n === 1 ? 'hour' : 'hours'}`,
+    rhythmTitle: 'When you work with AI',
+    latest: 'Latest night',
+    personaIntro: 'Your personality is…',
+    shareText: (w) => {
+      const p = t.personas[w.personas[0]];
+      return `My ${w.year} with AI: ${t.tokens(w.ai!.tokens)} tokens over ${fmt(w.activeDays)} days, ` +
+        `a ${w.longestStreak.days}-day streak. I'm ${p.emoji} ${p.name}. Get yours: npx commitale · ${PROJECT_LINK}`;
+    },
+    cardTitle: (year) => `My ${year} with AI`,
+    cardDays: 'days with AI',
+    cardStreak: 'day streak',
+    iAm: "Working with AI, I'm",
+    aiStyles: {
+      ...t.aiStyles,
+      spotChecker: { ...t.aiStyles.spotChecker, desc: 'You ask AI the odd question and do most of the work yourself.' },
+      pairProgrammer: { ...t.aiStyles.pairProgrammer, name: 'The Co-Pilot', short: 'Co-Pilot', desc: 'You and the AI take turns.' },
+      vibeCoder: { ...t.aiStyles.vibeCoder, name: 'Pure Vibes', short: 'Pure Vibes', desc: 'You bring the vibe, the AI does the work.' },
+    },
+    figures: {
+      ...t.figures,
+      nightOwl: (w) => (w.latestNight ? [w.latestNight.time, 'LATEST NIGHT'] : [`${pct(w.nightShare)}%`, 'AFTER 10 PM']),
+      earlyBird: (w) => [clock(earliest(w)), 'EARLIEST START'],
+      weekendWarrior: (w) => [`${pct(w.weekendShare)}%`, 'ON WEEKENDS'],
+      marathoner: (w) => [fmt(w.longestStreak.days), 'DAYS IN A ROW'],
+      nineToFive: (w) => [clock(w.peakHour), 'PEAK HOUR'],
+      builder: (w) => [fmt(w.activeDays), 'DAYS WITH AI'],
+    },
+    punchlines: {
+      ...t.punchlines,
+      nightOwl: (w) => `${pct(w.nightShare)}% of my time with AI was between 10 PM and 5 AM`,
+      earlyBird: (w) => `${pct(morningHours(w))}% of my time with AI was before 9 AM`,
+      weekendWarrior: (w) => `${pct(w.weekendShare)}% of my time with AI was on weekends`,
+      marathoner: (w) => `I worked with AI ${w.longestStreak.days} days in a row`,
+      nineToFive: (w) => `${fmt(w.activeDays)} days with AI, mostly 9 to 6`,
+      builder: (w) => `I worked with AI on ${fmt(w.activeDays)} days this year`,
+    },
+    personas: {
+      ...t.personas,
+      nightOwl: { ...t.personas.nightOwl, desc: (w) => `${pct(w.nightShare)}% of your time with AI was between 10 PM and 5 AM. Your best ideas show up after dark.` },
+      earlyBird: { ...t.personas.earlyBird, desc: () => 'You and the AI are at it before most people are up. The coffee is still hot.' },
+      weekendWarrior: { ...t.personas.weekendWarrior, desc: (w) => `${pct(w.weekendShare)}% of your time with AI was on weekends. Side projects fear you.` },
+      marathoner: { ...t.personas.marathoner, desc: (w) => `${w.longestStreak.days} days in a row. Consistency is your superpower.` },
+      nineToFive: { ...t.personas.nineToFive, desc: () => 'Weekdays, office hours, done by six. Work-life balance: unlocked.' },
+      builder: { ...t.personas.builder, desc: () => 'Day by day, you and the AI made something real this year.' },
+    },
+  }),
+  zh: (t) => ({
+    hello: (name, year) => `${name}，这是你的 ${year} AI 年度报告`,
+    teaser: (w) =>
+      [`${fmt(w.activeDays)} 天在和 AI 一起做事。`, w.longestStreak.days >= 3 ? `最长连续 ${fmt(w.longestStreak.days)} 天。` : '', w.latestNight ? `还有一晚忙到 ${w.latestNight.time}。` : ''].join(''),
+    guessQuestion: '猜一猜：你最常在什么时候用 AI？',
+    streak: '最长连续使用',
+    busiest: '用得最久的一天',
+    commitsN: (n) => `${fmt(n)} 个小时`,
+    rhythmTitle: '你什么时候在用 AI',
+    latest: '最晚的一次',
+    personaIntro: '你的年度人格是……',
+    shareText: (w) => {
+      const p = t.personas[w.personas[0]];
+      return `我的 ${w.year} AI 年度报告：和 AI 一起用了 ${t.tokens(w.ai!.tokens)} token，共 ${fmt(w.activeDays)} 天，` +
+        `最长连续 ${w.longestStreak.days} 天。我是 ${p.emoji} ${p.name}！生成你的：npx commitale · ${PROJECT_LINK}`;
+    },
+    cardTitle: (year) => `我的 ${year} AI 年度报告`,
+    cardDays: '天在用 AI',
+    cardStreak: '天连续使用',
+    iAm: '和 AI 共事时，我是',
+    aiStyles: {
+      ...t.aiStyles,
+      spotChecker: { ...t.aiStyles.spotChecker, desc: 'AI 偶尔问一问，事情主要自己做。' },
+      pairProgrammer: { ...t.aiStyles.pairProgrammer, name: '黄金搭档', short: '黄金搭档', desc: '你和 AI 一人一半。' },
+      vibeCoder: { ...t.aiStyles.vibeCoder, name: '全凭感觉', short: '全凭感觉', desc: '你负责感觉，AI 负责干活。' },
+    },
+    figures: {
+      ...t.figures,
+      nightOwl: (w) => (w.latestNight ? [w.latestNight.time, '最晚的一次'] : [`${pct(w.nightShare)}%`, '在深夜']),
+      earlyBird: (w) => [clock(earliest(w)), '最早开工'],
+      weekendWarrior: (w) => [`${pct(w.weekendShare)}%`, '在周末'],
+      marathoner: (w) => [fmt(w.longestStreak.days), '天连续使用'],
+      nineToFive: (w) => [clock(w.peakHour), '最常用的时段'],
+      builder: (w) => [fmt(w.activeDays), '天在用 AI'],
+    },
+    punchlines: {
+      ...t.punchlines,
+      nightOwl: (w) => `${pct(w.nightShare)}% 的 AI 使用时间在晚上 10 点到凌晨 5 点之间`,
+      earlyBird: (w) => `${pct(morningHours(w))}% 的 AI 使用时间在早上 9 点之前`,
+      weekendWarrior: (w) => `${pct(w.weekendShare)}% 的 AI 使用时间在周末`,
+      marathoner: (w) => `连续 ${w.longestStreak.days} 天，每天都在用 AI`,
+      nineToFive: (w) => `${fmt(w.activeDays)} 天在用 AI，大多在朝九晚六`,
+      builder: (w) => `今年有 ${fmt(w.activeDays)} 天在用 AI`,
+    },
+    personas: {
+      ...t.personas,
+      nightOwl: { ...t.personas.nightOwl, desc: (w) => `${pct(w.nightShare)}% 的 AI 使用时间在晚上 10 点到凌晨 5 点之间。你的灵感总在天黑后出现。` },
+      earlyBird: { ...t.personas.earlyBird, desc: () => '别人还没醒，你已经和 AI 忙上了。咖啡都还是热的。' },
+      weekendWarrior: { ...t.personas.weekendWarrior, desc: (w) => `${pct(w.weekendShare)}% 的 AI 使用时间在周末。自己的项目都怕你。` },
+      marathoner: { ...t.personas.marathoner, desc: (w) => `连续 ${w.longestStreak.days} 天都在用 AI。坚持就是你的超能力。` },
+      nineToFive: { ...t.personas.nineToFive, desc: () => '工作日、上班时间、准点收工。工作生活平衡大师。' },
+      builder: { ...t.personas.builder, desc: () => '一天接着一天，你今年和 AI 踏踏实实地做出了东西。' },
+    },
+  }),
+};
+
+/** The strings for a report: the usual ones, or the AI-only wording when the year has no commits. */
+export function stringsFor(lang: Lang, w: { aiOnly?: true }): Strings {
+  const t = strings(lang);
+  return w.aiOnly ? { ...t, ...AI_ONLY[lang](t) } : t;
+}
 
 export function strings(lang: Lang): Strings {
   return lang === 'zh' ? zh : en;

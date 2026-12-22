@@ -109,12 +109,18 @@ export function renderCard(w: Wrapped, t: Strings, format: CardFormat = 'wide', 
     const s = t.aiStyles[styleId];
     badges.push({ icon: artIcon((at) => aiArt(styleId, `${format}-ai`, at)), label: t.aiStyleIntro, name: s.name, desc: s.desc });
   }
-  const tiles = [
+  const none = { delta: undefined, base: undefined };
+  const tiles = (w.aiOnly ? [
+    third,
+    { value: fmt(w.activeDays), label: t.cardDays, ...none },
+    { value: fmt(w.ai!.sessions), label: t.cardSessions, ...none },
+    { value: fmt(w.longestStreak.days), label: t.cardStreak, ...none },
+  ] : [
     { value: w.commits >= 100_000 ? compact(w.commits) : fmt(w.commits), label: t.cardCommits, delta: change(w.commits, prev?.commits), base: prev },
     { value: compact(w.added), label: t.cardAdded, delta: change(w.added, prev?.added), base: prev },
     third,
     { value: fmt(w.longestStreak.days), label: t.cardStreak, delta: change(w.longestStreak.days, prev?.longestStreak), base: prev },
-  ]
+  ])
     .map((tile, i) => {
       const T = L.tiles;
       const x = L.pad + (i % T.cols) * (T.w + T.gap);
@@ -259,8 +265,10 @@ export function wrap(text: string, width: number, maxLines: number): string[] {
 
 function languages(w: Wrapped, t: Strings, L: Layout, accent: string, id: string): string {
   const G = L.langs;
-  const top = w.languages.slice(0, 4);
+  // An AI-only year has no languages: its tools take the place, by share of tokens.
+  const top = w.aiOnly ? w.ai!.tools.slice(0, 4).map((tool) => ({ name: tool.name, share: tool.tokens / w.ai!.tokens })) : w.languages.slice(0, 4);
   if (top.length === 0) return '';
+  const title = w.aiOnly ? t.myTools : t.topLanguages;
   const barH = Math.round(G.size * 0.66);
   const barY = G.mode === 'list' ? G.y + Math.round(G.size * 0.8) : G.y;
   let x = G.x;
@@ -291,7 +299,7 @@ function languages(w: Wrapped, t: Strings, L: Layout, accent: string, id: string
     .join('\n  ')}`;
   }
   const rowH = Math.round(G.size * 1.6);
-  return `<text x="${G.x}" y="${G.y}" font-size="${Math.round(G.size * 0.82)}" font-weight="700" letter-spacing="${G.size / 12}" fill="${accent}">${esc(t.topLanguages.toUpperCase())}</text>
+  return `<text x="${G.x}" y="${G.y}" font-size="${Math.round(G.size * 0.82)}" font-weight="700" letter-spacing="${G.size / 12}" fill="${accent}">${esc(title.toUpperCase())}</text>
   ${bar}
   ${shown
     .map((l, i) => {

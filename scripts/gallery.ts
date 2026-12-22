@@ -36,15 +36,16 @@ export const sampleFile = (lang: Lang, id: PersonaId): string => `${lang === 'zh
 const COPY = {
   en: {
     title: 'Every personality and AI style',
-    lead: 'Commitale reads your git history and tells you which coding personality you are. Most people get one; some get a few. Here are all of them, and what it takes.',
+    lead: 'Commitale reads your git history and tells you which coding personality you are. Most people get one; some get a few. Here are all of them, and what it takes. Don’t write code? It tells your year from your AI tools instead, with the same personalities, earned from the hours you spent with AI.',
     personas: '9 coding personalities',
     ai: '5 AI styles',
-    aiLead: 'From how many tokens your AI coding tools used this year: Claude Code, Codex, DeepSeek Harness, Antigravity, Gemini CLI and WorkBuddy.',
+    aiLead: 'From how many tokens your AI tools used this year: Claude Code, Codex, DeepSeek Harness, Antigravity, Gemini CLI and WorkBuddy.',
     numbers: 'Each one’s report is drawn in its own style; open a sample to see it. Numbers on the badges are examples, and yours shows your own. The ones based on a share of your commits need at least 20 commits in the year.',
     see: 'See its report',
     looks: { geometric: 'Flat print', pop: 'Pop comic', painterly: 'Oil paint', minimal: 'Minimal', riso: 'Riso print' } satisfies Record<Look, string>,
     sample: 'See a sample report',
     film: { href: 'film.html', label: 'Watch the film' },
+    aiOnly: { href: 'ai.html', label: 'No code? See an AI-only report' },
     other: { href: 'zh-personalities.html', label: '中文', lang: 'zh' },
     report: './',
     rules: {
@@ -62,15 +63,16 @@ const COPY = {
   },
   zh: {
     title: '全部编程人格和 AI 搭档类型',
-    lead: 'Commitale 读你的 git 记录，告诉你是哪种编程人格。大多数人是一种，有人同时是好几种。这里是全部人格，以及怎样才能拿到。',
+    lead: 'Commitale 读你的 git 记录，告诉你是哪种编程人格。大多数人是一种，有人同时是好几种。这里是全部人格，以及怎样才能拿到。不写代码？它会改用 AI 工具的记录来讲这一年，人格还是这些，按你使用 AI 的时间来判定。',
     personas: '9 种编程人格',
     ai: '5 种 AI 搭档类型',
-    aiLead: '按今年你的 AI 编程工具用掉的 token 数来分：Claude Code、Codex、DeepSeek Harness、Antigravity、Gemini CLI 和 WorkBuddy。',
+    aiLead: '按今年你的 AI 工具用掉的 token 数来分：Claude Code、Codex、DeepSeek Harness、Antigravity、Gemini CLI 和 WorkBuddy。',
     numbers: '每种人格的报告都有自己的视觉风格，点开示例报告就能看到。徽章上的数字是示例，你的徽章会显示你自己的数字。按提交占比判定的人格，需要这一年至少有 20 次提交。',
     see: '看它的报告',
     looks: { geometric: '几何构成', pop: '波普漫画', painterly: '油画笔触', minimal: '极简', riso: '丝网印刷' } satisfies Record<Look, string>,
     sample: '看一份示例报告',
     film: { href: 'zh-film.html', label: '看宣传片' },
+    aiOnly: { href: 'zh-ai.html', label: '不写代码？看 AI 年度报告' },
     other: { href: 'personalities.html', label: 'English', lang: 'en' },
     report: 'zh.html',
     rules: {
@@ -139,7 +141,7 @@ footer{margin-top:56px;font-size:13px;color:#9d978c}footer a{color:inherit}
 <div class="top"><span class="kicker">COMMITALE</span><a href="${c.other.href}" lang="${c.other.lang}">${c.other.label}</a></div>
 <h1>${esc(c.title)}</h1>
 <p class="lead">${esc(c.lead)}</p>
-<div class="cta"><a href="${repo}">npx commitale ↗</a><a class="ghost" href="${c.report}">${esc(c.sample)} →</a><a class="ghost" href="${c.film.href}">▶ ${esc(c.film.label)}</a></div>
+<div class="cta"><a href="${repo}">npx commitale ↗</a><a class="ghost" href="${c.report}">${esc(c.sample)} →</a><a class="ghost" href="${c.film.href}">▶ ${esc(c.film.label)}</a><a class="ghost" href="${c.aiOnly.href}">${esc(c.aiOnly.label)} →</a></div>
 <h2>${esc(c.personas)}</h2>
 <p class="note">${esc(c.numbers)}</p>
 <div class="grid">
