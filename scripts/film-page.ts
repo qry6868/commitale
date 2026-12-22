@@ -13,7 +13,7 @@ const COPY = {
   en: {
     title: 'Commitale in 30 seconds',
     lead: 'Your year in code and with AI, told as a story. Every report page in the film is the real thing, running on sample data.',
-    sound: 'Made with sound. Turn it on.',
+    sound: 'Narrated, with music. Turn the sound on.',
     sample: 'See a sample report',
     all: 'Every personality and style',
     label: 'The Commitale film: a terminal runs npx commitale, then report pages in five styles, a personality reel, share posters, and the command again.',
